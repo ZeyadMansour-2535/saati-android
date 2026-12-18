@@ -101,10 +101,10 @@ private fun DayRow(app: AppState, d: DayLog) {
         .clip(RoundedCornerShape(18.dp))
         .background(pal.card)
         .border(1.dp, pal.hair, RoundedCornerShape(18.dp))
-    val clickable = if (d.vac) base else base.clickable { app.openShift(d.date, d.label) }
+    val rowMod = if (d.vac) base else base.clickable { app.openShift(d.date, d.label) }
 
     Row(
-        modifier = clickable.padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier = rowMod.padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(d.label, color = pal.ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
