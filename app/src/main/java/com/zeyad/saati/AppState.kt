@@ -176,8 +176,8 @@ class AppState(val ctx: Context) {
                     .put("task", q.task)
                     .put("date", q.date)
                     .put("time", q.time)
-                val res = withContext(Dispatchers.IO) { Api.postJson(url, body.toString()) }
-                val o = res?.let { jo(it) }
+                val res = withContext(Dispatchers.IO) { Api.post(url, body.toString()) }
+                val o = res.body?.let { jo(it) }
                 if (o != null && o.optBoolean("ok", false)) {
                     queue = queue.filter { it.uid != q.uid }
                     any = true
