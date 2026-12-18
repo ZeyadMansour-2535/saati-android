@@ -82,6 +82,8 @@ class AppState(val ctx: Context) {
     var lastError by mutableStateOf("")
         private set
     var hideNumbers by mutableStateOf(false)
+
+    var archiveMonth by mutableStateOf("")
         private set
 
     fun toggleHide() {
@@ -121,6 +123,41 @@ class AppState(val ctx: Context) {
 
     fun isVacation(date: String): Boolean =
         payload?.data?.vacations?.any { it.date == date } == true
+
+    /* ---------- أرشيف الشهور ---------- */
+
+    private fun snapshotMonth(month: String, text: String) {
+        if (month.isBlank() || text.isBlank()) return
+        val map = loadMonths(store.months)
+        map[month] = text
+        if (map.size > 24) {
+            val keep = map.keys.sortedByDescending { monthKey(it) }.take(24)
+            val trimmed = LinkedHashMap<String, String>()
+            for (k in keep) map[k]?.let { trimmed[k] = it }
+            store.months = encodeMonths(trimmed)
+        } else {
+            store.months = encodeMonths(map)
+        }
+    }
+
+    fun archivedMonths(): List<String> {
+        val cur = payload?.data?.month.orEmpty()
+        return loadMonths(store.months).keys
+            .filter { it.isNotBlank() && monthKey(it) > 0 && it != cur }
+            .sortedByDescending { monthKey(it) }
+    }
+
+    fun archivePayload(): Payload? {
+        val t = loadMonths(store.months)[archiveMonth] ?: return null
+        val o = jo(t) ?: return null
+        return parsePayload(o)
+    }
+
+    fun openArchiveMonth(m: String) {
+        archiveMonth = m
+        sheet = ""
+        screen = "archive"
+    }
 
     fun toast(msg: String) {
         toastMsg = msg
@@ -179,6 +216,7 @@ class AppState(val ctx: Context) {
                 Reminders.ensureChannel(ctx)
                 Reminders.scheduleAll(ctx, fresh.tasks)
                 Reminders.scheduleCheckout(ctx, fresh)
+                snapshotMonth(fresh.data.month, text)
                 flushQueue()
             } else {
                 val c = store.cache
@@ -216,6 +254,7 @@ class AppState(val ctx: Context) {
         payload = fresh
         offline = false
         store.cache = text
+        snapshotMonth(fresh.data.month, text)
         return fresh
     }
 

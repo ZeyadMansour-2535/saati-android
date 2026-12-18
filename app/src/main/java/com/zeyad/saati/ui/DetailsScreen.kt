@@ -103,7 +103,6 @@ fun DetailsScreen(app: AppState) {
             }
 
             Hair()
-            GhostButton(L("رابط البيانات", "Data link"), Modifier.fillMaxWidth()) { app.screen = "setup" }
 
             Text(
                 L("الإصدار ", "Version ") + com.zeyad.saati.BuildConfig.VERSION_NAME +

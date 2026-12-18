@@ -38,6 +38,8 @@ import com.zeyad.saati.ui.DaysScreen
 import com.zeyad.saati.ui.DetailsScreen
 import com.zeyad.saati.ui.DoneScreen
 import com.zeyad.saati.ui.MainScreen
+import com.zeyad.saati.ui.ArchiveScreen
+import com.zeyad.saati.ui.ArchiveSheet
 import com.zeyad.saati.ui.SettingsSheet
 import com.zeyad.saati.ui.SetupScreen
 import com.zeyad.saati.ui.ShiftSheet
@@ -96,6 +98,7 @@ fun SaatiRoot(app: AppState) {
                             "done" -> DoneScreen(app)
                             "days" -> DaysScreen(app)
                             "setup" -> SetupScreen(app)
+                            "archive" -> ArchiveScreen(app)
                             else -> MainScreen(app)
                         }
                     }
@@ -108,6 +111,7 @@ fun SaatiRoot(app: AppState) {
                 "shift" -> ShiftSheet(app)
                 "accent" -> AccentSheet(app)
                 "settings" -> SettingsSheet(app)
+                "archive" -> ArchiveSheet(app)
                 "day" -> DaySheet(app)
             }
 

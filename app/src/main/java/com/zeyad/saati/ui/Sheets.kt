@@ -640,8 +640,86 @@ fun SettingsSheet(app: AppState) {
                 )
             }
 
+            SettingsLabel(L("البيانات", "Data"))
+            SettingsRow(
+                title = L("الأرشيف", "Archive"),
+                sub = L("سجل الشهور اللي خلصت", "Logs of finished months")
+            ) { app.sheet = "archive" }
+            SettingsRow(
+                title = L("رابط البيانات", "Data link"),
+                sub = L("غيّر رابط الاتصال بالشيت", "Change the sheet link")
+            ) {
+                app.sheet = ""
+                app.screen = "setup"
+            }
+
             Spacer(Modifier.height(14.dp))
             PrimaryButton(L("تم", "Done"), Modifier.fillMaxWidth()) { app.sheet = "" }
+        }
+    }
+}
+
+@Composable
+private fun SettingsRow(title: String, sub: String, onClick: () -> Unit) {
+    val pal = LocalPal.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(pal.soft)
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = pal.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(sub, color = pal.ink3, fontSize = 12.sp)
+        }
+        Text("›", color = pal.ink3, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ArchiveSheet(app: AppState) {
+    val pal = LocalPal.current
+    val months = app.archivedMonths()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = { app.sheet = "" },
+        sheetState = sheetState,
+        containerColor = pal.card,
+        contentColor = pal.ink,
+        dragHandle = { SheetGrab() }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(L("الأرشيف", "Archive"), color = pal.ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text(
+                L("كل شهر خلص بيتحفظ هنا، دوس على الشهر تفتح سجله.", "Every finished month is kept here. Tap a month to open its log."),
+                color = pal.ink3,
+                fontSize = 12.sp
+            )
+            Spacer(Modifier.height(4.dp))
+            if (months.isEmpty()) {
+                Text(
+                    L("لسه مفيش شهر خلص من وأنا شغال. أول ما شهر يخلص هيتحفظ هنا لوحده.", "No month has finished yet. The first finished month is saved here automatically."),
+                    color = pal.ink2,
+                    fontSize = 13.sp,
+                    lineHeight = 20.sp
+                )
+            } else {
+                for (m in months) {
+                    SettingsRow(title = m, sub = L("افتح السجل", "Open the log")) { app.openArchiveMonth(m) }
+                }
+            }
         }
     }
 }

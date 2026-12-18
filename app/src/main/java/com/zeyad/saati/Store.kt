@@ -30,6 +30,11 @@ class Store(ctx: Context) {
     var queue: String
         get() = p.getString("queue", "[]") ?: "[]"
         set(v) { p.edit().putString("queue", v).apply() }
+
+    /** لقطة من بيانات كل شهر، عشان الأرشيف يفتح سجل الشهور اللي خلصت */
+    var months: String
+        get() = p.getString("months", "{}") ?: "{}"
+        set(v) { p.edit().putString("months", v).apply() }
 }
 
 fun parseAccent(raw: String): Accent {
@@ -74,4 +79,35 @@ fun encodeQueue(list: List<PendingTask>): String {
         a.put(o)
     }
     return a.toString()
+}
+
+fun loadMonths(raw: String): LinkedHashMap<String, String> {
+    val out = LinkedHashMap<String, String>()
+    try {
+        val o = JSONObject(if (raw.isBlank()) "{}" else raw)
+        val it = o.keys()
+        while (it.hasNext()) {
+            val k = it.next()
+            val v = o.optString(k)
+            if (k.isNotBlank() && v.isNotBlank()) out[k] = v
+        }
+    } catch (e: Exception) {
+    }
+    return out
+}
+
+fun encodeMonths(m: Map<String, String>): String {
+    val o = JSONObject()
+    for ((k, v) in m) o.put(k, v)
+    return o.toString()
+}
+
+/** "12/2026" -> 202612 عشان الترتيب */
+fun monthKey(m: String): Int {
+    val p = m.trim().split("/")
+    if (p.size != 2) return 0
+    val mo = p[0].toIntOrNull() ?: return 0
+    val y = p[1].toIntOrNull() ?: return 0
+    if (mo < 1 || mo > 12) return 0
+    return y * 100 + mo
 }
