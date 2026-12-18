@@ -25,7 +25,24 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build release APK
-        run: gradle :app:assembleRelease --no-daemon --stacktrace
+        id: build
+        continue-on-error: true
+        run: gradle :app:assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Report build failure
+        if: steps.build.outcome != 'success'
+        run: |
+          {
+            echo "### Build failed"
+            echo '```'
+            grep -E "^e: |error:|FAILURE:|What went wrong|Execution failed|> Task .*FAILED|Caused by:" build.log | head -60
+            echo '```'
+            echo "### Last lines"
+            echo '```'
+            tail -40 build.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
 
       - name: Collect APK
         run: |
