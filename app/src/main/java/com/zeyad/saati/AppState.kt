@@ -120,7 +120,7 @@ class AppState(val ctx: Context) {
     fun shiftView(): ShiftView {
         val s = payload?.data?.shift ?: ShiftInfo()
         val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        val useY = h < 2
+        val useY = useYesterdayShift(h)
         val date = if (useY) s.yesterday else s.today
         val inT = if (useY) s.yIn else s.inT
         val out = if (useY) s.yOut else s.out
@@ -649,6 +649,9 @@ class AppState(val ctx: Context) {
         }
     }
 }
+
+/** اليوم ما بيقفلش 12 بالليل — الشيفت بيفضل مفتوح لحد 2 الصبح */
+fun useYesterdayShift(hour24: Int): Boolean = hour24 in 0..1
 
 fun pad2(n: Int): String = if (n < 10) "0" + n.toString() else n.toString()
 

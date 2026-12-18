@@ -151,7 +151,7 @@ object Reminders {
 
             val s = p.data.shift
             val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-            val useY = hour < 2
+            val useY = useYesterdayShift(hour)
             val date = if (useY) s.yesterday else s.today
             val inT = if (useY) s.yIn else s.inT
             val out = if (useY) s.yOut else s.out
@@ -161,7 +161,7 @@ object Reminders {
             val ids = ArrayList<String>()
 
             if (inT.isBlank()) {
-                val hours = intArrayOf(17, 18, 19)
+                val hours = CHECKIN_NUDGE_HOURS
                 for (i in hours.indices) {
                     val ms = millisAt(date, hours[i], 0) ?: continue
                     if (ms <= now + 5000) continue
@@ -172,9 +172,9 @@ object Reminders {
 
             if (inT.isNotBlank() && out.isBlank()) {
                 val next = shiftDay(date, 1) ?: date
-                val minutes = intArrayOf(70, 90)
+                val minutes = CHECKOUT_NUDGE_MINUTES
                 for (i in minutes.indices) {
-                    val ms = millisAt(next, 1, minutes[i]) ?: continue
+                    val ms = millisAt(next, CHECKOUT_NUDGE_HOUR, minutes[i]) ?: continue
                     if (ms <= now + 5000) continue
                     val id = ID_OUT_BASE + i
                     setAlarm(am, ms, pendingFor(ctx, id, "checkout", "", date), ids, id)
@@ -331,3 +331,10 @@ class BootReceiver : BroadcastReceiver() {
         }
     }
 }
+
+/** تنبيهات الحضور: 5 و 6 و 7 بالليل */
+val CHECKIN_NUDGE_HOURS = intArrayOf(17, 18, 19)
+
+/** تنبيهات الانصراف: 1:10 و 1:30 بعد منتصف يوم الشيفت */
+val CHECKOUT_NUDGE_MINUTES = intArrayOf(10, 30)
+const val CHECKOUT_NUDGE_HOUR = 1
