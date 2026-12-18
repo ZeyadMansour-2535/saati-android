@@ -127,9 +127,12 @@ class AppState(val ctx: Context) {
             val o = text?.let { jo(it) }
             loading = false
             if (o != null && o.optBoolean("ok", false)) {
-                payload = parsePayload(o)
+                val fresh = parsePayload(o)
+                payload = fresh
                 offline = false
                 store.cache = text
+                Reminders.ensureChannel(ctx)
+                Reminders.scheduleAll(ctx, fresh.tasks)
                 flushQueue()
             } else {
                 val c = store.cache
