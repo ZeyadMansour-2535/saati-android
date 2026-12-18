@@ -140,7 +140,7 @@ private fun DayRow(app: AppState, d: DayLog) {
 
 /** "2026-12-18" -> "12/18" */
 private fun dayLabel(date: String): String {
-    val m = Regex("^(\d{4})-(\d{2})-(\d{2})$").find(date.trim()) ?: return date
+    val m = Regex("""^(\d{4})-(\d{2})-(\d{2})$""").find(date.trim()) ?: return date
     val mo = m.groupValues[2].toIntOrNull() ?: return date
     val d = m.groupValues[3].toIntOrNull() ?: return date
     return mo.toString() + "/" + d.toString()

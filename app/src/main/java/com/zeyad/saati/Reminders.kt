@@ -268,7 +268,7 @@ object Reminders {
     }
 
     private fun dayMillis(date: String): Long? {
-        val d = Regex("^(\d{4})-(\d{2})-(\d{2})$").find(date.trim()) ?: return null
+        val d = Regex("""^(\d{4})-(\d{2})-(\d{2})$""").find(date.trim()) ?: return null
         val y = d.groupValues[1].toIntOrNull() ?: return null
         val mo = d.groupValues[2].toIntOrNull() ?: return null
         val day = d.groupValues[3].toIntOrNull() ?: return null
