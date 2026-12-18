@@ -38,6 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -119,22 +122,38 @@ fun IconBtn(onClick: () -> Unit, content: @Composable () -> Unit) {
 fun ThemeBtn(app: AppState) {
     val pal = LocalPal.current
     IconBtn(onClick = { app.toggleTheme() }) {
-        Canvas(Modifier.size(18.dp)) {
-            val stroke = 1.6.dp.toPx()
+        Canvas(Modifier.size(19.dp)) {
             val cx = size.width / 2f
             val cy = size.height / 2f
-            val c = Offset(cx, cy)
-            val r = size.minDimension * 0.24f
+            val r = size.minDimension * 0.23f
             if (pal.light) {
-                drawCircle(color = pal.ink2, radius = r, center = c, style = Stroke(stroke))
-                drawCircle(color = pal.bg, radius = r * 0.95f, center = Offset(cx + r * 0.62f, cy - r * 0.4f))
+                val outer = Path().apply {
+                    addOval(Rect(center = Offset(cx, cy), radius = r * 1.15f))
+                }
+                val inner = Path().apply {
+                    addOval(Rect(center = Offset(cx + r * 0.55f, cy - r * 0.45f), radius = r * 1.02f))
+                }
+                val moon = Path().apply {
+                    op(outer, inner, PathOperation.Difference)
+                }
+                drawPath(moon, color = pal.ink2)
             } else {
-                drawCircle(color = pal.ink2, radius = r, center = c, style = Stroke(stroke))
-                val d = size.minDimension * 0.44f
-                drawLine(pal.ink2, Offset(cx, cy - d), Offset(cx, cy - r * 1.7f), stroke, StrokeCap.Round)
-                drawLine(pal.ink2, Offset(cx, cy + d), Offset(cx, cy + r * 1.7f), stroke, StrokeCap.Round)
-                drawLine(pal.ink2, Offset(cx - d, cy), Offset(cx - r * 1.7f, cy), stroke, StrokeCap.Round)
-                drawLine(pal.ink2, Offset(cx + d, cy), Offset(cx + r * 1.7f, cy), stroke, StrokeCap.Round)
+                drawCircle(color = pal.ink2, radius = r * 0.62f, center = Offset(cx, cy))
+                val long = r * 1.42f
+                val short = r * 0.30f
+                val step = (Math.PI / 4).toFloat()
+                for (i in 0 until 8) {
+                    val a = step * i
+                    val dx = kotlin.math.cos(a.toDouble()).toFloat()
+                    val dy = kotlin.math.sin(a.toDouble()).toFloat()
+                    drawLine(
+                        color = pal.ink2,
+                        start = Offset(cx + dx * long, cy + dy * long),
+                        end = Offset(cx + dx * short, cy + dy * short),
+                        strokeWidth = size.minDimension * 0.09f,
+                        cap = StrokeCap.Round
+                    )
+                }
             }
         }
     }

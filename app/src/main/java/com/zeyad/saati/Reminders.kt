@@ -19,8 +19,9 @@ object Reminders {
     private const val CHANNEL_ID = "saati.tasks"
     private const val PREFS = "saati"
     private const val KEY_IDS = "alarmIds"
-    private const val ID_OUT_1 = 9001
-    private const val ID_OUT_2 = 9002
+    private const val ID_IN_BASE = 8001
+    private const val ID_OUT_BASE = 9001
+    private val NUDGE_IDS = intArrayOf(8001, 8002, 8003, 9001, 9002)
 
     fun ensureChannel(ctx: Context) {
         try {
@@ -131,14 +132,20 @@ object Reminders {
         return c.timeInMillis
     }
 
-    /** تنبيهين بس: 1:10 و 1:30 بعد منتصف يوم الشيفت، ولو الانصراف لسه مش مسجل. */
+    /**
+     * تنبيهات الشيفت:
+     *  - حضور: 5 و 6 و 7 بالليل على يوم الشيفت، وبتقف أول ما الحضور يتسجل.
+     *  - انصراف: 1:10 و 1:30 بعد منتصف يوم الشيفت، وبتقف أول ما الانصراف يتسجل.
+     * كل تنبيه بيتأكد لحظة ما بيطلع إن اللي مطلوب منه لسه ناقص.
+     */
     fun scheduleCheckout(ctx: Context, p: Payload) {
         try {
             ensureChannel(ctx)
             val am = alarmManager(ctx) ?: return
             val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-            for (id in intArrayOf(ID_OUT_1, ID_OUT_2)) {
+            for (id in NUDGE_IDS) {
+                try { am.cancel(pendingFor(ctx, id, "checkin", "", "")) } catch (e: Exception) { }
                 try { am.cancel(pendingFor(ctx, id, "checkout", "", "")) } catch (e: Exception) { }
             }
 
@@ -148,55 +155,108 @@ object Reminders {
             val date = if (useY) s.yesterday else s.today
             val inT = if (useY) s.yIn else s.inT
             val out = if (useY) s.yOut else s.out
-            if (date.isBlank() || inT.isBlank() || out.isNotBlank()) return
+            if (date.isBlank()) return
 
-            val base = dayMillis(date) ?: return
-            val slots = listOf(
-                Pair(ID_OUT_1, base + 70L * 60L * 1000L),
-                Pair(ID_OUT_2, base + 90L * 60L * 1000L)
-            )
+            val now = System.currentTimeMillis()
             val ids = ArrayList<String>()
-            for (slot in slots) {
-                if (slot.second <= System.currentTimeMillis() + 5000) continue
-                val pi = pendingFor(ctx, slot.first, "checkout", "", date)
-                try {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
-                        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, slot.second, pi)
-                    } else {
-                        am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, slot.second, pi)
-                    }
-                    ids.add(slot.first.toString())
-                } catch (e: Exception) {
-                    try {
-                        am.set(AlarmManager.RTC_WAKEUP, slot.second, pi)
-                        ids.add(slot.first.toString())
-                    } catch (e2: Exception) { }
+
+            if (inT.isBlank()) {
+                val hours = intArrayOf(17, 18, 19)
+                for (i in hours.indices) {
+                    val ms = millisAt(date, hours[i], 0) ?: continue
+                    if (ms <= now + 5000) continue
+                    val id = ID_IN_BASE + i
+                    setAlarm(am, ms, pendingFor(ctx, id, "checkin", "", date), ids, id)
                 }
             }
+
+            if (inT.isNotBlank() && out.isBlank()) {
+                val next = shiftDay(date, 1) ?: date
+                val minutes = intArrayOf(70, 90)
+                for (i in minutes.indices) {
+                    val ms = millisAt(next, 1, minutes[i]) ?: continue
+                    if (ms <= now + 5000) continue
+                    val id = ID_OUT_BASE + i
+                    setAlarm(am, ms, pendingFor(ctx, id, "checkout", "", date), ids, id)
+                }
+            }
+
             val keep = (prefs.getString(KEY_IDS, "") ?: "").split(",")
                 .map { it.trim() }
-                .filter { it.isNotBlank() && it != ID_OUT_1.toString() && it != ID_OUT_2.toString() }
+                .filter { it.isNotBlank() && NUDGE_IDS.none { n -> n.toString() == it } }
             prefs.edit().putString(KEY_IDS, (keep + ids).joinToString(",")).apply()
         } catch (e: Exception) {
         }
     }
 
+    private fun setAlarm(am: AlarmManager, ms: Long, pi: PendingIntent, ids: MutableList<String>, id: Int) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
+            } else {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
+            }
+            ids.add(id.toString())
+        } catch (e: Exception) {
+            try {
+                am.set(AlarmManager.RTC_WAKEUP, ms, pi)
+                ids.add(id.toString())
+            } catch (e2: Exception) {
+            }
+        }
+    }
+
+    /** تنبيه الحضور: بيتأكد إن اليوم لسه من غير حضور قبل ما يطلع. */
+    fun notifyCheckin(ctx: Context, date: String) {
+        try {
+            val inT = shiftValue(ctx, date, true)
+            if (!inT.isNullOrBlank()) return
+            val label = shortDate(date)
+            notifyText(
+                ctx,
+                L("لسه مسجلتش حضور شيفت ", "No check-in yet for the ") + label,
+                L("افتح التطبيق وسجّل حضورك.", "Open the app and log your check-in.")
+            )
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun shiftValue(ctx: Context, date: String, wantIn: Boolean): String? {
+        val cache = Store(ctx).cache ?: return null
+        val o = jo(cache) ?: return null
+        val s = parsePayload(o).data.shift
+        return when (date) {
+            s.today -> if (wantIn) s.inT else s.out
+            s.yesterday -> if (wantIn) s.yIn else s.yOut
+            else -> null
+        }
+    }
+
+    private fun millisAt(date: String, hour: Int, minute: Int): Long? {
+        val d = Regex("^(\\d{4})-(\\d{2})-(\\d{2})$").find(date.trim()) ?: return null
+        val y = d.groupValues[1].toIntOrNull() ?: return null
+        val mo = d.groupValues[2].toIntOrNull() ?: return null
+        val day = d.groupValues[3].toIntOrNull() ?: return null
+        val c = Calendar.getInstance()
+        c.set(y, mo - 1, day, hour, minute, 0)
+        c.set(Calendar.MILLISECOND, 0)
+        return c.timeInMillis
+    }
+
+    private fun shiftDay(date: String, addDays: Int): String? {
+        val ms = millisAt(date, 12, 0) ?: return null
+        val c = Calendar.getInstance()
+        c.timeInMillis = ms
+        c.add(Calendar.DAY_OF_MONTH, addDays)
+        return c.get(Calendar.YEAR).toString() + "-" +
+            pad2(c.get(Calendar.MONTH) + 1) + "-" + pad2(c.get(Calendar.DAY_OF_MONTH))
+    }
+
     /** تنبيه الانصراف: بنتأكد لحظة الإشعار إن الانصراف لسه مش مسجل. */
     fun notifyCheckout(ctx: Context, date: String) {
         try {
-            val cache = Store(ctx).cache
-            if (cache != null) {
-                val o = jo(cache)
-                if (o != null) {
-                    val s = parsePayload(o).data.shift
-                    val out = when (date) {
-                        s.today -> s.out
-                        s.yesterday -> s.yOut
-                        else -> ""
-                    }
-                    if (out.isNotBlank()) return
-                }
-            }
+            val out = shiftValue(ctx, date, false)
+            if (!out.isNullOrBlank()) return
             val label = shortDate(date)
             notifyText(
                 ctx,
@@ -252,10 +312,10 @@ class ReminderReceiver : BroadcastReceiver() {
         val kind = intent.getStringExtra("kind").orEmpty()
         val task = intent.getStringExtra("task").orEmpty()
         val whenText = intent.getStringExtra("when").orEmpty()
-        if (kind == "checkout") {
-            Reminders.notifyCheckout(ctx, whenText)
-        } else {
-            Reminders.notifyTask(ctx, task, whenText)
+        when (kind) {
+            "checkin" -> Reminders.notifyCheckin(ctx, whenText)
+            "checkout" -> Reminders.notifyCheckout(ctx, whenText)
+            else -> Reminders.notifyTask(ctx, task, whenText)
         }
     }
 }

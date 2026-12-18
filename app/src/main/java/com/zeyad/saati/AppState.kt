@@ -193,6 +193,19 @@ class AppState(val ctx: Context) {
         }
     }
 
+    /** قراءة فورية من الشيت من غير ما نلمس حالة التحميل */
+    private suspend fun fetchNow(): Payload? {
+        if (url.isBlank()) return null
+        val text = withContext(Dispatchers.IO) { Api.getJson(url, "lang=" + lang) }
+        val o = text?.let { jo(it) } ?: return null
+        if (!o.optBoolean("ok", false)) return null
+        val fresh = parsePayload(o)
+        payload = fresh
+        offline = false
+        store.cache = text
+        return fresh
+    }
+
     fun flushQueue() {
         if (flushing || queue.isEmpty() || url.isBlank()) return
         flushing = true
@@ -447,13 +460,23 @@ class AppState(val ctx: Context) {
             } else if (o.optBoolean("ok", false)) {
                 toast(L("بيسجل...", "Saving..."))
                 scope.launch {
-                    delay(1400)
-                    val sh = payload?.data?.shift
-                    val liveIn = if (t.useY) (sh?.yIn ?: "") else (sh?.inT ?: "")
-                    val liveOut = if (t.useY) (sh?.yOut ?: "") else (sh?.out ?: "")
-                    val okIn = !wantIn || sameText("in", liveIn, wantInText)
-                    val okOut = !wantOut || sameText("out", liveOut, wantOutText)
-                    if (okIn && okOut) {
+                    var landed = false
+                    var lastIn = ""
+                    var lastOut = ""
+                    for (attempt in 0 until 7) {
+                        delay(if (attempt == 0) 900L else 1300L)
+                        val p2 = fetchNow() ?: continue
+                        val sh = p2.data.shift
+                        lastIn = if (t.useY) sh.yIn else sh.inT
+                        lastOut = if (t.useY) sh.yOut else sh.out
+                        val okIn = !wantIn || sameText("in", lastIn, wantInText)
+                        val okOut = !wantOut || sameText("out", lastOut, wantOutText)
+                        if (okIn && okOut) {
+                            landed = true
+                            break
+                        }
+                    }
+                    if (landed) {
                         toast(
                             when {
                                 wantIn && wantOut -> L("اتسجل الحضور والانصراف", "Check-in and check-out saved")
@@ -464,10 +487,11 @@ class AppState(val ctx: Context) {
                     } else {
                         val applied = o.optJSONObject("applied")?.toString().orEmpty()
                         val srvDate = o.optString("date").orEmpty()
-                        val detail = (if (srvDate.isBlank()) "" else srvDate + " ") + applied
+                        val detail = (if (srvDate.isBlank()) "" else shortDate(srvDate) + " ") + applied
                         toast(
-                            L("السيرفر رد: ", "Server said: ") + detail.ifBlank { "-" } +
-                                L(" — بس الشيت ما اتغيرش", " — but the sheet did not change")
+                            L("الشيت لسه بيوري ", "The sheet still shows ") +
+                                (if (lastIn.isBlank() && lastOut.isBlank()) "—" else (lastIn.ifBlank { "—" } + " / " + lastOut.ifBlank { "—" })) +
+                                L(" — والسيرفر قال: ", " — server said: ") + detail.ifBlank { "-" }
                         )
                     }
                 }
