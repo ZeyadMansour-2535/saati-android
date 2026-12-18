@@ -107,7 +107,8 @@ fun DetailsScreen(app: AppState) {
             GhostButton(L("رابط البيانات", "Data link"), Modifier.fillMaxWidth()) { app.screen = "setup" }
 
             Text(
-                orDash(d.month) + L(" · آخر تحديث ", " · Updated ") + orDash(p?.updated),
+                L("الإصدار ", "Version ") + com.zeyad.saati.BuildConfig.VERSION_NAME +
+                    L(" · ", " · ") + orDash(d.month) + L(" · آخر تحديث ", " · Updated ") + orDash(p?.updated),
                 color = pal.ink3,
                 fontSize = 12.sp,
                 textAlign = TextAlign.Center,

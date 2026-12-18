@@ -232,11 +232,19 @@ private fun DayChip(label: String, color: Color, border: Color, filled: Boolean,
 @Composable
 private fun ShiftCard(app: AppState, s: ShiftInfo) {
     val pal = LocalPal.current
+    // الكارت بيوري الشيفت اللي فاتح فعلاً: لو شيفت امبارح لسه مفتوح، هو اللي بيتسجل عليه
+    val useY = s.openYesterday
+    val dayLabel = if (useY) shortDate(s.yesterday) else shortDate(s.today)
+    val head = if (useY) L("شيفت امبارح ", "Yesterday's shift ") + dayLabel
+    else L("شيفت النهارده ", "Today's shift ") + dayLabel
+    val inVal = if (useY) s.yIn else s.inT
+    val outVal = if (useY) s.yOut else s.out
+
     CardBox {
-        Eyebrow(L("شيفت النهارده", "Today's shift"), pal.a1)
+        Eyebrow(head, pal.a1)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Slot(L("حضور", "Check-in"), ampmText(s.inT), Modifier.weight(1f))
-            Slot(L("انصراف", "Check-out"), ampmText(s.out), Modifier.weight(1f))
+            Slot(L("حضور", "Check-in"), ampmText(inVal), Modifier.weight(1f))
+            Slot(L("انصراف", "Check-out"), ampmText(outVal), Modifier.weight(1f))
         }
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -248,36 +256,6 @@ private fun ShiftCard(app: AppState, s: ShiftInfo) {
                 L("تسجيل الحضور والانصراف", "Log attendance"),
                 Modifier.weight(1.35f)
             ) { app.openShift(null, null) }
-        }
-        if (s.openYesterday) {
-            Spacer(Modifier.height(12.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(pal.soft)
-                    .border(1.dp, pal.hair, RoundedCornerShape(16.dp))
-                    .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        L("شيفت امبارح ", "Yesterday's shift ") + shortDate(s.yesterday),
-                        color = pal.ink3,
-                        fontSize = 12.sp
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        ampmText(s.yIn) + "  ←  " + (if (s.yOut.isBlank()) "—" else ampmText(s.yOut)),
-                        color = pal.ink,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                GhostButton(L("كمّل", "Finish"), Modifier.width(96.dp).height(40.dp)) {
-                    app.openShift(s.yesterday, shortDate(s.yesterday))
-                }
-            }
         }
         Spacer(Modifier.height(10.dp))
         GhostButton(L("سجل الأيام", "Days log"), Modifier.fillMaxWidth()) { app.screen = "days" }
