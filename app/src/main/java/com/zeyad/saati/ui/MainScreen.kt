@@ -249,7 +249,8 @@ private fun ShiftCard(app: AppState, s: ShiftInfo) {
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             GhostButton(
-                if (s.vacation) L("شيل الاجازة", "Remove vacation") else L("أجازة", "Vacation"),
+                if (s.vacation) L("شيل اجازة النهارده", "Undo today's vacation")
+                else L("أجازة النهارده", "Today off"),
                 Modifier.weight(1f)
             ) { app.toggleTodayVacation() }
             PrimaryButton(
