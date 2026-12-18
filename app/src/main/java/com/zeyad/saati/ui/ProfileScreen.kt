@@ -161,7 +161,12 @@ fun ProfileScreen(app: AppState) {
             }
 
             // الأرشيف جوه الملف
-            Section(L("الأرشيف", "Archive"))
+            Text(
+                L("الأرشيف", "Archive"),
+                color = pal.ink3,
+                fontSize = 12.sp,
+                letterSpacing = 0.8.sp
+            )
             val months = app.archivedMonths()
             if (months.isEmpty()) {
                 NoteText(
