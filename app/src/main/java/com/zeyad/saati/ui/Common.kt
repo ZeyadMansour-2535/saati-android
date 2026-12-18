@@ -288,7 +288,7 @@ fun ToastHost(app: AppState) {
     val pal = LocalPal.current
     LaunchedEffect(app.toastId) {
         if (app.toastMsg.isNotBlank()) {
-            delay(2800)
+            delay(if (app.toastMsg.length > 40) 5200 else 2800)
             app.clearToast()
         }
     }

@@ -433,7 +433,13 @@ class AppState(val ctx: Context) {
                             }
                         )
                     } else {
-                        toast(L("السيرفر قبل الطلب بس الشيت ما اتغيرش — افتح الشيت وشوف", "The server accepted it but the sheet did not change — open the sheet and check"))
+                        val applied = o.optJSONObject("applied")?.toString().orEmpty()
+                        val srvDate = o.optString("date").orEmpty()
+                        val detail = (if (srvDate.isBlank()) "" else srvDate + " ") + applied
+                        toast(
+                            L("السيرفر رد: ", "Server said: ") + detail.ifBlank { "-" } +
+                                L(" — بس الشيت ما اتغيرش", " — but the sheet did not change")
+                        )
                     }
                 }
             } else {
