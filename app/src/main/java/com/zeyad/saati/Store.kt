@@ -31,6 +31,26 @@ class Store(ctx: Context) {
         get() = p.getString("queue", "[]") ?: "[]"
         set(v) { p.edit().putString("queue", v).apply() }
 
+    var firstName: String
+        get() = p.getString("firstName", "زياد") ?: "زياد"
+        set(v) { p.edit().putString("firstName", v.trim()).apply() }
+
+    var familyName: String
+        get() = p.getString("familyName", "منصور") ?: "منصور"
+        set(v) { p.edit().putString("familyName", v.trim()).apply() }
+
+    var phone: String
+        get() = p.getString("phone", "") ?: ""
+        set(v) { p.edit().putString("phone", v.trim()).apply() }
+
+    var showPhone: Boolean
+        get() = p.getBoolean("showPhone", false)
+        set(v) { p.edit().putBoolean("showPhone", v).apply() }
+
+    var avatar: String
+        get() = p.getString("avatar", "") ?: ""
+        set(v) { p.edit().putString("avatar", v).apply() }
+
     /** لقطة من بيانات كل شهر، عشان الأرشيف يفتح سجل الشهور اللي خلصت */
     var months: String
         get() = p.getString("months", "{}") ?: "{}"

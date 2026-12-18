@@ -39,6 +39,7 @@ import com.zeyad.saati.ui.DetailsScreen
 import com.zeyad.saati.ui.DoneScreen
 import com.zeyad.saati.ui.MainScreen
 import com.zeyad.saati.ui.ArchiveScreen
+import com.zeyad.saati.ui.ProfileScreen
 import com.zeyad.saati.ui.ArchiveSheet
 import com.zeyad.saati.ui.SettingsSheet
 import com.zeyad.saati.ui.SetupScreen
@@ -99,6 +100,7 @@ fun SaatiRoot(app: AppState) {
                             "days" -> DaysScreen(app)
                             "setup" -> SetupScreen(app)
                             "archive" -> ArchiveScreen(app)
+                            "profile" -> ProfileScreen(app)
                             else -> MainScreen(app)
                         }
                     }

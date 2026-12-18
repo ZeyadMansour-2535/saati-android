@@ -84,6 +84,12 @@ class AppState(val ctx: Context) {
     var hideNumbers by mutableStateOf(false)
 
     var archiveMonth by mutableStateOf("")
+
+    var firstName by mutableStateOf(store.firstName)
+    var familyName by mutableStateOf(store.familyName)
+    var phone by mutableStateOf(store.phone)
+    var showPhone by mutableStateOf(store.showPhone)
+    var avatar by mutableStateOf(store.avatar)
         private set
 
     fun toggleHide() {
@@ -152,6 +158,31 @@ class AppState(val ctx: Context) {
         val o = jo(t) ?: return null
         return parsePayload(o)
     }
+
+    fun saveProfile(fn: String, ln: String, ph: String, show: Boolean) {
+        firstName = fn.trim().ifBlank { "زياد" }
+        familyName = ln.trim()
+        phone = ph.trim()
+        showPhone = show
+        store.firstName = firstName
+        store.familyName = familyName
+        store.phone = phone
+        store.showPhone = show
+    }
+
+    fun setAvatar(path: String) {
+        avatar = path
+        store.avatar = path
+    }
+
+    /** تحية صغيرة في البار، باسمه الأول بس */
+    fun greeting(): String {
+        val n = firstName.trim()
+        if (n.isBlank()) return L("أهلاً بيك", "Welcome back")
+        return if (Lang.en) "Hi, $n" else "أهلاً بيك، $n"
+    }
+
+    fun fullName(): String = (firstName.trim() + " " + familyName.trim()).trim()
 
     fun openArchiveMonth(m: String) {
         archiveMonth = m

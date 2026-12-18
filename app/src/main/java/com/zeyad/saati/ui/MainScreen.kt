@@ -61,7 +61,7 @@ fun MainScreen(app: AppState) {
     val s: ShiftInfo = d.shift
 
     Column(Modifier.fillMaxSize()) {
-        AppBar(title = L("ساعاتي", "Saati"), actions = {
+        AppBar(title = L("ساعاتي", "Saati"), subtitle = app.greeting(), actions = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically

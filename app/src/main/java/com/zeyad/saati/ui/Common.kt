@@ -78,6 +78,7 @@ fun CardBox(
 fun AppBar(
     title: String,
     onBack: (() -> Unit)? = null,
+    subtitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val pal = LocalPal.current
@@ -100,7 +101,12 @@ fun AppBar(
                 }
                 Spacer(Modifier.width(6.dp))
             }
-            Text(title, color = pal.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Column {
+                Text(title, color = pal.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                if (!subtitle.isNullOrBlank()) {
+                    Text(subtitle, color = pal.ink3, fontSize = 11.sp, lineHeight = 13.sp)
+                }
+            }
             Spacer(Modifier.weight(1f))
             actions()
         }

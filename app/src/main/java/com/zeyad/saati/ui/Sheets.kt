@@ -640,11 +640,16 @@ fun SettingsSheet(app: AppState) {
                 )
             }
 
-            SettingsLabel(L("البيانات", "Data"))
+            SettingsLabel(L("حسابك", "Your account"))
             SettingsRow(
-                title = L("الأرشيف", "Archive"),
-                sub = L("سجل الشهور اللي خلصت", "Logs of finished months")
-            ) { app.sheet = "archive" }
+                title = L("الملف الشخصي", "Profile"),
+                sub = L("اسمك وصورتك وأرشيف الشهور", "Your name, photo and the month archive")
+            ) {
+                app.sheet = ""
+                app.screen = "profile"
+            }
+
+            SettingsLabel(L("البيانات", "Data"))
             SettingsRow(
                 title = L("رابط البيانات", "Data link"),
                 sub = L("غيّر رابط الاتصال بالشيت", "Change the sheet link")
