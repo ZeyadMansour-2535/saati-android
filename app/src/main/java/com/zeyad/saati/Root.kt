@@ -5,6 +5,10 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -67,19 +72,31 @@ fun SaatiRoot(app: AppState) {
     CompositionLocalProvider(LocalPal provides pal, LocalLayoutDirection provides dir) {
         MaterialTheme(colorScheme = scheme) {
             Box(Modifier.fillMaxSize().background(pal.bg)) {
+                var entered by remember { mutableStateOf(false) }
+                val enter by animateFloatAsState(
+                    targetValue = if (entered) 1f else 0f,
+                    animationSpec = tween(520, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))
+                )
+                LaunchedEffect(Unit) { entered = true }
                 Column(
                     Modifier
                         .fillMaxSize()
                         .windowInsetsPadding(WindowInsets.systemBars)
                         .imePadding()
+                        .graphicsLayer {
+                            alpha = enter
+                            translationY = (1f - enter) * 26f
+                        }
                 ) {
-                    when (app.screen) {
-                        "details" -> DetailsScreen(app)
-                        "tasks" -> TasksScreen(app)
-                        "done" -> DoneScreen(app)
-                        "days" -> DaysScreen(app)
-                        "setup" -> SetupScreen(app)
-                        else -> MainScreen(app)
+                    Crossfade(targetState = app.screen, animationSpec = tween(240)) { screen ->
+                        when (screen) {
+                            "details" -> DetailsScreen(app)
+                            "tasks" -> TasksScreen(app)
+                            "done" -> DoneScreen(app)
+                            "days" -> DaysScreen(app)
+                            "setup" -> SetupScreen(app)
+                            else -> MainScreen(app)
+                        }
                     }
                 }
                 ToastHost(app)

@@ -50,6 +50,7 @@ import com.zeyad.saati.PlanInfo
 import com.zeyad.saati.ShiftInfo
 import com.zeyad.saati.ampmText
 import com.zeyad.saati.orDash
+import com.zeyad.saati.shortDate
 
 @Composable
 fun MainScreen(app: AppState) {
@@ -248,13 +249,43 @@ private fun ShiftCard(app: AppState, s: ShiftInfo) {
                 Modifier.weight(1.35f)
             ) { app.openShift(null, null) }
         }
+        if (s.openYesterday) {
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(pal.soft)
+                    .border(1.dp, pal.hair, RoundedCornerShape(16.dp))
+                    .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        L("شيفت امبارح ", "Yesterday's shift ") + shortDate(s.yesterday),
+                        color = pal.ink3,
+                        fontSize = 12.sp
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        ampmText(s.yIn) + "  ←  " + (if (s.yOut.isBlank()) "—" else ampmText(s.yOut)),
+                        color = pal.ink,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                GhostButton(L("كمّل", "Finish"), Modifier.width(96.dp).height(40.dp)) {
+                    app.openShift(s.yesterday, shortDate(s.yesterday))
+                }
+            }
+        }
         Spacer(Modifier.height(10.dp))
         GhostButton(L("سجل الأيام", "Days log"), Modifier.fillMaxWidth()) { app.screen = "days" }
 
         val nudge = when {
             s.nudgeIn -> L("لسه مسجلتش حضور النهارده", "You have not logged today's check-in")
             s.nudgeOut -> L("لسه مسجلتش انصراف شيفت ", "No check-out logged for the shift ") +
-                (if (s.yesterday.isNotBlank()) s.yesterday else L("امبارح", "yesterday"))
+                (if (s.yesterday.isNotBlank()) shortDate(s.yesterday) else L("امبارح", "yesterday"))
             else -> ""
         }
         if (nudge.isNotBlank()) {

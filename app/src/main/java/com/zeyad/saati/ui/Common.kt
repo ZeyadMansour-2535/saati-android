@@ -1,5 +1,11 @@
 package com.zeyad.saati.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -287,7 +293,12 @@ fun ToastHost(app: AppState) {
         }
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        if (app.toastMsg.isNotBlank()) {
+        AnimatedVisibility(
+            visible = app.toastMsg.isNotBlank(),
+            enter = fadeIn(tween(180)) + slideInVertically(tween(240)) { it / 2 },
+            exit = fadeOut(tween(160)) + slideOutVertically(tween(200)) { it / 2 },
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
             Box(
                 modifier = Modifier
                     .padding(start = 24.dp, end = 24.dp, bottom = 96.dp)

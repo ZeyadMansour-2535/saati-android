@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -63,6 +64,8 @@ class AppState(val ctx: Context) {
     var shiftTarget by mutableStateOf(ShiftTarget())
     var dayTarget by mutableStateOf(DayTarget())
     var busy by mutableStateOf("")
+        private set
+    var lastError by mutableStateOf("")
         private set
 
     private var flushing = false
@@ -197,16 +200,31 @@ class AppState(val ctx: Context) {
 
     fun post(body: JSONObject, done: (JSONObject?) -> Unit = {}) {
         if (url.isBlank()) {
-            toast(L("محتاج نت عشان يتسجل", "Needs internet to save"))
+            lastError = L("محتاج نت عشان يتسجل", "Needs internet to save")
+            toast(lastError)
             done(null)
             return
         }
+        lastError = ""
         scope.launch {
-            val res = withContext(Dispatchers.IO) { Api.postJson(url, body.toString()) }
-            val o = res?.let { jo(it) }
+            val res = withContext(Dispatchers.IO) { Api.post(url, body.toString()) }
+            val o = res.body?.let { jo(it) }
+            lastError = when {
+                o != null -> ""
+                res.error != null -> L("مش قادر أوصل للسيرفر (", "Cannot reach the server (") + res.error + ")"
+                else -> L("رد غير متوقع من السيرفر (HTTP ", "Unexpected answer from the server (HTTP ") + res.code + ")"
+            }
             done(o)
             load()
         }
+    }
+
+    /** مقارنة اللي في الشيت باللي إحنا بعتناه — نفس منطق صفحة الويب */
+    private fun sameText(kind: String, live: String?, want: String?): Boolean {
+        val a = parseT(live) ?: return false
+        val b = parseT(want) ?: return false
+        val ap = if (a.p.isBlank()) inferP(kind) else a.p
+        return a.h == b.h && a.m == b.m && ap == b.p
     }
 
     fun tickTask(t: TaskItem) {
@@ -392,19 +410,34 @@ class AppState(val ctx: Context) {
         }
         sheet = ""
         toast(L("بيسجل...", "Saving..."))
+        val wantInText = if (wantIn) inH.toString() + ":" + pad2(inM) + ampmMark(inP) else ""
+        val wantOutText = if (wantOut) outH.toString() + ":" + pad2(outM) + ampmMark(outP) else ""
         post(body) { o ->
             if (o == null) {
-                toast(L("محتاج نت عشان يتسجل الوقت", "Needs internet to save the time"))
+                toast(lastError.ifBlank { L("محتاج نت عشان يتسجل الوقت", "Needs internet to save the time") })
             } else if (o.optBoolean("ok", false)) {
-                if (wantIn && wantOut) {
-                    toast(L("اتسجل الحضور والانصراف", "Check-in and check-out saved"))
-                } else if (wantIn) {
-                    toast(L("اتسجل الحضور ", "Checked in ") + inH.toString() + ":" + pad2(inM) + ampmMark(inP))
-                } else {
-                    toast(L("اتسجل الانصراف ", "Checked out ") + outH.toString() + ":" + pad2(outM) + ampmMark(outP))
+                toast(L("بيسجل...", "Saving..."))
+                scope.launch {
+                    delay(1400)
+                    val sh = payload?.data?.shift
+                    val liveIn = if (t.useY) (sh?.yIn ?: "") else (sh?.inT ?: "")
+                    val liveOut = if (t.useY) (sh?.yOut ?: "") else (sh?.out ?: "")
+                    val okIn = !wantIn || sameText("in", liveIn, wantInText)
+                    val okOut = !wantOut || sameText("out", liveOut, wantOutText)
+                    if (okIn && okOut) {
+                        toast(
+                            when {
+                                wantIn && wantOut -> L("اتسجل الحضور والانصراف", "Check-in and check-out saved")
+                                wantIn -> L("اتسجل الحضور ", "Checked in ") + wantInText
+                                else -> L("اتسجل الانصراف ", "Checked out ") + wantOutText
+                            }
+                        )
+                    } else {
+                        toast(L("السيرفر قبل الطلب بس الشيت ما اتغيرش — افتح الشيت وشوف", "The server accepted it but the sheet did not change — open the sheet and check"))
+                    }
                 }
             } else {
-                val err = o.optString("error").orEmpty()
+                val err = o.optString("error").orEmpty().ifBlank { o.optString("message").orEmpty() }
                 toast(if (err.isBlank()) L("مش قادر أتأكد إنه اتسجل — افتح الشيت وشوف", "Could not confirm it saved — open the sheet and check") else err)
             }
         }
@@ -543,7 +576,8 @@ fun monthPrefix(p: Payload?): String {
 
 fun shiftLabel(t: ShiftTarget): String {
     if (t.edit) {
-        return L("تعديل شيفت ", "Editing shift ") + (if (t.label.isBlank()) t.date else t.label)
+        return L("تعديل شيفت ", "Editing shift ") + (if (t.label.isBlank()) shortDate(t.date) else t.label)
     }
-    return L("شيفت ", "Shift ") + t.date + (if (t.useY) L(" · امبارح", " · yesterday") else L(" · النهارده", " · today"))
+    return L("شيفت ", "Shift ") + shortDate(t.date) +
+        (if (t.useY) L(" · امبارح", " · yesterday") else L(" · النهارده", " · today"))
 }
