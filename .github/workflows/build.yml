@@ -44,6 +44,17 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit 1
 
+      - name: Unit test report
+        if: always()
+        run: |
+          {
+            echo "### Unit tests"
+            echo '```'
+            grep -h -o 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' \
+              app/build/test-results/testReleaseUnitTest/*.xml 2>/dev/null | head -5
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Collect APK
         run: |
           mkdir -p out
