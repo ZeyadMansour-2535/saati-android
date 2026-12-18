@@ -38,6 +38,7 @@ import com.zeyad.saati.ui.DaysScreen
 import com.zeyad.saati.ui.DetailsScreen
 import com.zeyad.saati.ui.DoneScreen
 import com.zeyad.saati.ui.MainScreen
+import com.zeyad.saati.ui.SettingsSheet
 import com.zeyad.saati.ui.SetupScreen
 import com.zeyad.saati.ui.ShiftSheet
 import com.zeyad.saati.ui.TaskSheet
@@ -106,6 +107,7 @@ fun SaatiRoot(app: AppState) {
                 "task" -> TaskSheet(app)
                 "shift" -> ShiftSheet(app)
                 "accent" -> AccentSheet(app)
+                "settings" -> SettingsSheet(app)
                 "day" -> DaySheet(app)
             }
 

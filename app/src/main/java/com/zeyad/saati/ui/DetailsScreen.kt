@@ -41,9 +41,8 @@ fun DetailsScreen(app: AppState) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ThemeBtn(app)
-                LangBtn(app)
-                AccentBtn(app)
+                EyeBtn(app)
+                GearBtn(app)
                 Pill(orDash(d.month))
             }
         })
@@ -58,7 +57,7 @@ fun DetailsScreen(app: AppState) {
             CardBox {
                 Eyebrow(L("خطة الشهر", "Month plan"), pal.a1)
                 Text(
-                    L("الوصول لـ ", "Reaching ") + orDash(pl.target),
+                    L("الوصول لـ ", "Reaching ") + app.show(orDash(pl.target)),
                     color = pal.ink2,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold
@@ -67,7 +66,7 @@ fun DetailsScreen(app: AppState) {
                 val lines = orDash(pl.line).split("|")
                 for (line in lines) {
                     Text(
-                        line,
+                        app.show(line),
                         color = pal.ink,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -75,12 +74,12 @@ fun DetailsScreen(app: AppState) {
                     )
                 }
                 Spacer(Modifier.height(10.dp))
-                NoteText(orDash(pl.sub))
+                NoteText(app.show(orDash(pl.sub)))
             }
 
             Section(L("الساعات", "Hours")) {
-                RowItem(L("إجمالي ساعات الشهر", "Hours this month"), orDash(d.hours))
-                RowItem(L("سعر الساعة", "Hour rate"), orDash(d.rate), last = d.offDays == null)
+                RowItem(L("إجمالي ساعات الشهر", "Hours this month"), app.show(orDash(d.hours)))
+                RowItem(L("سعر الساعة", "Hour rate"), app.show(orDash(d.rate)), last = d.offDays == null)
                 if (d.offDays != null) {
                     RowItem(
                         L("أيام عدت من غير شغل", "Days passed with no work"),
@@ -92,15 +91,15 @@ fun DetailsScreen(app: AppState) {
             }
 
             Section(L("القبض", "Pay")) {
-                RowItem(L("القبض لحد دلوقتي", "Pay so far"), orDash(d.pay), accent = true)
-                RowItem(L("القبض + النت", "Pay + net"), orDash(d.payNet), accent = true, last = true)
+                RowItem(L("القبض لحد دلوقتي", "Pay so far"), app.show(orDash(d.pay)), accent = true)
+                RowItem(L("القبض + النت", "Pay + net"), app.show(orDash(d.payNet)), accent = true, last = true)
             }
 
             Section(L("الأهداف", "Targets")) {
-                RowItem(L("فاضل للـ300 ساعة", "Left to 300 hours"), orDash(d.left300))
-                RowItem(L("فاضل للـ208 ساعة", "Left to 208 hours"), orDash(d.left208))
-                RowItem(L("القبض لو وصلت 300", "Pay at 300 hours"), orDash(d.pay300), accent = true)
-                RowItem(L("القبض لو وصلت 208", "Pay at 208 hours"), orDash(d.pay208), accent = true, last = true)
+                RowItem(L("فاضل للـ300 ساعة", "Left to 300 hours"), app.show(orDash(d.left300)))
+                RowItem(L("فاضل للـ208 ساعة", "Left to 208 hours"), app.show(orDash(d.left208)))
+                RowItem(L("القبض لو وصلت 300", "Pay at 300 hours"), app.show(orDash(d.pay300)), accent = true)
+                RowItem(L("القبض لو وصلت 208", "Pay at 208 hours"), app.show(orDash(d.pay208)), accent = true, last = true)
             }
 
             Hair()

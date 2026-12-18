@@ -126,7 +126,7 @@ private fun DayRow(app: AppState, d: DayLog) {
             modifier = Modifier.weight(1f)
         )
         Text(
-            if (d.hours.isBlank()) "" else d.hours + L(" س", "h"),
+            if (d.hours.isBlank()) "" else app.show(d.hours) + L(" س", "h"),
             color = pal.a1,
             fontSize = 13.sp,
             fontWeight = FontWeight.ExtraBold

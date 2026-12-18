@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -154,6 +155,50 @@ fun ThemeBtn(app: AppState) {
                         cap = StrokeCap.Round
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun GearBtn(app: AppState) {
+    val pal = LocalPal.current
+    IconBtn(onClick = { app.sheet = "settings" }) {
+        Icon(
+            Icons.Filled.Settings,
+            contentDescription = null,
+            tint = pal.ink2,
+            modifier = Modifier.size(19.dp)
+        )
+    }
+}
+
+@Composable
+fun EyeBtn(app: AppState) {
+    val pal = LocalPal.current
+    IconBtn(onClick = { app.toggleHide() }) {
+        Canvas(Modifier.size(19.dp)) {
+            val w = size.width
+            val h = size.height
+            val cx = w / 2f
+            val cy = h / 2f
+            val stroke = size.minDimension * 0.085f
+            val path = Path().apply {
+                moveTo(w * 0.08f, cy)
+                cubicTo(w * 0.28f, cy - h * 0.30f, w * 0.72f, cy - h * 0.30f, w * 0.92f, cy)
+                cubicTo(w * 0.72f, cy + h * 0.30f, w * 0.28f, cy + h * 0.30f, w * 0.08f, cy)
+                close()
+            }
+            drawPath(path, color = pal.ink2, style = Stroke(width = stroke))
+            drawCircle(color = pal.ink2, radius = size.minDimension * 0.10f, center = Offset(cx, cy))
+            if (app.hideNumbers) {
+                drawLine(
+                    color = pal.ink2,
+                    start = Offset(w * 0.12f, h * 0.86f),
+                    end = Offset(w * 0.88f, h * 0.14f),
+                    strokeWidth = stroke * 1.15f,
+                    cap = StrokeCap.Round
+                )
             }
         }
     }

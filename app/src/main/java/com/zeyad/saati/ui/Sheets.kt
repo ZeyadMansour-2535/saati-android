@@ -317,17 +317,38 @@ fun ShiftSheet(app: AppState) {
         dragHandle = { SheetGrab() }
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 620.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp)
-                .padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text(L("الحضور والانصراف", "Attendance"), color = pal.ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-            NoteText(L("سيب الخانة فاضية لو مش عايز تغيرها.", "Leave a field off if you do not want to change it."))
-            Text(shiftLabel(t), color = pal.ink3, fontSize = 12.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        L("الحضور والانصراف", "Attendance"),
+                        color = pal.ink,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(shiftLabel(t), color = pal.ink3, fontSize = 12.sp)
+                }
+                if (t.edit) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .border(1.dp, if (armed) pal.bad else pal.hair, RoundedCornerShape(999.dp))
+                            .clickable {
+                                if (!armed) armed = true else app.clearDay()
+                            }
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            if (armed) L("متأكد؟", "Sure?") else L("امسح اليوم", "Delete day"),
+                            color = if (armed) pal.bad else pal.ink3,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 6.dp)) {
                 Chip(L("ضبل ١٠ص ← ١ص", "Double 10 AM → 1 AM")) {
@@ -348,36 +369,22 @@ fun ShiftSheet(app: AppState) {
             }
 
             FieldHead(L("حضور", "Check-in"), inOn) { inOn = !inOn }
-            WheelRow(inOn, inH, inM, inP, { inH = it }, { inM = it }, { inP = it })
+            WheelRow(inOn, inH, inM, inP, { inH = it }, { inM = it }, { inP = it }, 3)
             WarnLine(if (inOn && t.origIn.isNotBlank() && !sameAs("in", t.origIn, inH, inM, inP)) {
                 L("هيتبدّل من ", "Replacing ") + t.origIn + L(" لـ ", " with ") + inH + ":" + pad2(inM) + inP
             } else "")
 
             FieldHead(L("انصراف", "Check-out"), outOn) { outOn = !outOn }
-            WheelRow(outOn, outH, outM, outP, { outH = it }, { outM = it }, { outP = it })
+            WheelRow(outOn, outH, outM, outP, { outH = it }, { outM = it }, { outP = it }, 3)
             WarnLine(if (outOn && t.origOut.isNotBlank() && !sameAs("out", t.origOut, outH, outM, outP)) {
                 L("هيتبدّل من ", "Replacing ") + t.origOut + L(" لـ ", " with ") + outH + ":" + pad2(outM) + outP
             } else "")
 
             if (note.isNotBlank()) {
-                Text(note, color = pal.warn, fontSize = 12.sp, modifier = Modifier.padding(vertical = 4.dp))
+                Text(note, color = pal.warn, fontSize = 12.sp)
             }
 
-            if (t.edit) {
-                Spacer(Modifier.height(4.dp))
-                GhostButton(
-                    if (armed) L("متأكد؟ دوس تاني للمسح", "Sure? Tap again to delete") else L("امسح تسجيل اليوم", "Delete this day's log"),
-                    Modifier.fillMaxWidth()
-                ) {
-                    if (!armed) {
-                        armed = true
-                    } else {
-                        app.clearDay()
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 GhostButton(L("إلغاء", "Cancel"), Modifier.weight(1f)) { app.sheet = "" }
                 PrimaryButton(L("حفظ", "Save"), Modifier.weight(1.35f)) {
@@ -447,7 +454,8 @@ private fun WheelRow(
     p: String,
     onH: (Int) -> Unit,
     onM: (Int) -> Unit,
-    onP: (String) -> Unit
+    onP: (String) -> Unit,
+    visible: Int = 3
 ) {
     val pal = LocalPal.current
     Row(
@@ -459,7 +467,7 @@ private fun WheelRow(
             Box(
                 Modifier
                     .matchParentSize()
-                    .padding(vertical = 77.dp)
+                    .padding(vertical = 44.dp * ((visible - 1) / 2))
                     .clip(RoundedCornerShape(12.dp))
                     .background(pal.a1.copy(alpha = 0.07f))
                     .border(1.dp, pal.hair, RoundedCornerShape(12.dp))
@@ -469,14 +477,16 @@ private fun WheelRow(
                     count = 12,
                     label = { (it + 1).toString() },
                     index = (h - 1).coerceIn(0, 11),
-                    onIndexChange = { onH(it + 1) }
+                    onIndexChange = { onH(it + 1) },
+                    visible = visible
                 )
                 Text(":", color = pal.ink3, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                 WheelPicker(
                     count = 60,
                     label = { pad2(it) },
                     index = m.coerceIn(0, 59),
-                    onIndexChange = onM
+                    onIndexChange = onM,
+                    visible = visible
                 )
             }
         }
@@ -503,6 +513,136 @@ private fun AmpBtn(label: String, on: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Text(label, color = if (on) pal.btnInk else pal.ink3, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+@Composable
+private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val pal = LocalPal.current
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .then(
+                if (selected) Modifier.background(Brush.horizontalGradient(listOf(pal.a1, pal.a2)))
+                else Modifier.background(pal.soft).border(1.dp, pal.hair, RoundedCornerShape(999.dp))
+            )
+            .clickable { onClick() }
+            .padding(horizontal = 16.dp, vertical = 9.dp)
+    ) {
+        Text(
+            label,
+            color = if (selected) pal.btnInk else pal.ink2,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+private fun SettingsLabel(text: String) {
+    val pal = LocalPal.current
+    Text(
+        text,
+        color = pal.ink3,
+        fontSize = 12.sp,
+        letterSpacing = 0.8.sp,
+        modifier = Modifier.padding(top = 12.dp, bottom = 6.dp)
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsSheet(app: AppState) {
+    val pal = LocalPal.current
+    var hue by remember { mutableStateOf(app.accent.h) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = { app.sheet = "" },
+        sheetState = sheetState,
+        containerColor = pal.card,
+        contentColor = pal.ink,
+        dragHandle = { SheetGrab() }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp)
+                .padding(bottom = 24.dp)
+        ) {
+            Text(L("الإعدادات", "Settings"), color = pal.ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+
+            SettingsLabel(L("المظهر", "Theme"))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChoiceChip(L("غامق", "Dark"), app.theme == "dark") {
+                    if (app.theme != "dark") app.toggleTheme()
+                }
+                ChoiceChip(L("فاتح", "Light"), app.theme == "light") {
+                    if (app.theme != "light") app.toggleTheme()
+                }
+            }
+
+            SettingsLabel(L("اللغة", "Language"))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChoiceChip(L("عربي", "Arabic"), app.lang == "ar") {
+                    if (app.lang != "ar") app.toggleLang()
+                }
+                ChoiceChip(L("English", "English"), app.lang == "en") {
+                    if (app.lang != "en") app.toggleLang()
+                }
+            }
+
+            SettingsLabel(L("لون التطبيق", "App colour"))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (a in PRESETS.take(4)) Swatch(app, a, pal.light)
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (a in PRESETS.drop(4)) Swatch(app, a, pal.light)
+            }
+            Spacer(Modifier.height(12.dp))
+            Box(Modifier.fillMaxWidth()) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(14.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    Color(0xFFFF3B30),
+                                    Color(0xFFFFD60A),
+                                    Color(0xFF34C759),
+                                    Color(0xFF32ADE6),
+                                    Color(0xFF0A84FF),
+                                    Color(0xFFBF5AF2),
+                                    Color(0xFFFF3B30)
+                                )
+                            )
+                        )
+                )
+                Slider(
+                    value = hue,
+                    onValueChange = {
+                        hue = it
+                        app.applyAccent(Accent(it, 84f, 60f))
+                    },
+                    valueRange = 0f..360f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = pal.a1,
+                        activeTrackColor = Color.Transparent,
+                        inactiveTrackColor = Color.Transparent,
+                        activeTickColor = Color.Transparent,
+                        inactiveTickColor = Color.Transparent
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            Spacer(Modifier.height(14.dp))
+            PrimaryButton(L("تم", "Done"), Modifier.fillMaxWidth()) { app.sheet = "" }
+        }
     }
 }
 

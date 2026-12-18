@@ -66,9 +66,8 @@ fun MainScreen(app: AppState) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ThemeBtn(app)
-                LangBtn(app)
-                AccentBtn(app)
+                EyeBtn(app)
+                GearBtn(app)
                 Pill(orDash(d.month))
                 RefreshBtn(app)
             }
@@ -82,11 +81,11 @@ fun MainScreen(app: AppState) {
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Gauge(d.pct, orDash(d.pay), orDash(d.hours))
+                Gauge(d.pct, app.show(orDash(d.pay)), app.show(orDash(d.hours)))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatCard(L("فاضل للهدف", "Left to target"), orDash(pl.hoursLeft), L("ساعة", "hours"), Modifier.weight(1f))
-                StatCard(L("فاضل في الشهر", "Left in month"), orDash(pl.daysLeft), L("يوم", "days"), Modifier.weight(1f))
+                StatCard(L("فاضل للهدف", "Left to target"), app.show(orDash(pl.hoursLeft)), L("ساعة", "hours"), Modifier.weight(1f))
+                StatCard(L("فاضل في الشهر", "Left in month"), app.show(orDash(pl.daysLeft)), L("يوم", "days"), Modifier.weight(1f))
             }
             if (d.missing.isNotEmpty() || d.vacations.isNotEmpty()) {
                 MissCard(app, d.missing, d.vacations)

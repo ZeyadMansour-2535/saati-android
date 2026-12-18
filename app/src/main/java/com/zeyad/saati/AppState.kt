@@ -81,6 +81,19 @@ class AppState(val ctx: Context) {
         private set
     var lastError by mutableStateOf("")
         private set
+    var hideNumbers by mutableStateOf(false)
+        private set
+
+    fun toggleHide() {
+        hideNumbers = !hideNumbers
+    }
+
+    /** بيخفي الأرقام (فلوس وساعات) وسايب الكلام زي ما هو */
+    fun show(v: String?): String {
+        val text = v ?: return ""
+        if (!hideNumbers) return text
+        return text.replace(Regex("[0-9٠-٩][0-9٠-٩,.٫٬]*"), "•••")
+    }
 
     private var flushing = false
 
