@@ -69,7 +69,7 @@ fun ProfileScreen(app: AppState) {
                     out.outputStream().use { output -> input.copyTo(output) }
                 }
                 avatarPath = out.absolutePath
-                app.setAvatar(out.absolutePath)
+                app.updateAvatar(out.absolutePath)
                 app.toast(L("الصورة اتغيّرت", "Photo updated"))
             } catch (e: Exception) {
                 app.toast(L("مش قادر أحفظ الصورة", "Could not save the photo"))

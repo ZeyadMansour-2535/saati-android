@@ -170,7 +170,7 @@ class AppState(val ctx: Context) {
         store.showPhone = show
     }
 
-    fun setAvatar(path: String) {
+    fun updateAvatar(path: String) {
         avatar = path
         store.avatar = path
     }
