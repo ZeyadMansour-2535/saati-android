@@ -1,5 +1,8 @@
 package com.zeyad.saati
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import kotlin.math.abs
@@ -7,9 +10,12 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 
-/** اللغة الحالية — بتتظبط من الـ root composable زي ما الصفحة بتعمل */
+/**
+ * اللغة الحالية. مخزّنة كـ Compose state عشان أي شاشة بتستخدم L()
+ * تترسم تاني لوحدها لما اللغة تتغيّر — من غير ما نمرّر اللغة لكل حاجة.
+ */
 object Lang {
-    var en: Boolean = false
+    var en by mutableStateOf(false)
 }
 
 fun L(ar: String, en: String): String = if (Lang.en) en else ar

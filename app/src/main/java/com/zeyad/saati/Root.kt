@@ -41,7 +41,6 @@ import com.zeyad.saati.ui.ToastHost
 
 @Composable
 fun SaatiRoot(app: AppState) {
-    Lang.en = app.lang == "en"
     val light = app.theme == "light"
     val pal = palette(light, app.accent)
     val dir = if (Lang.en) LayoutDirection.Ltr else LayoutDirection.Rtl

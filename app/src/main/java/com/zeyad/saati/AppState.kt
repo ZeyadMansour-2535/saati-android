@@ -68,6 +68,7 @@ class AppState(val ctx: Context) {
     private var flushing = false
 
     init {
+        Lang.en = lang == "en"
         val c = store.cache
         if (c != null && url.isNotBlank()) {
             val o = jo(c)
@@ -95,6 +96,7 @@ class AppState(val ctx: Context) {
     fun toggleLang() {
         lang = if (lang == "en") "ar" else "en"
         store.lang = lang
+        Lang.en = lang == "en"
         load()
     }
 
