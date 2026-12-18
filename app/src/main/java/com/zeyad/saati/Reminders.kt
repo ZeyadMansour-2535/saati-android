@@ -19,6 +19,8 @@ object Reminders {
     private const val CHANNEL_ID = "saati.tasks"
     private const val PREFS = "saati"
     private const val KEY_IDS = "alarmIds"
+    private const val ID_OUT_1 = 9001
+    private const val ID_OUT_2 = 9002
 
     fun ensureChannel(ctx: Context) {
         try {
@@ -67,8 +69,12 @@ object Reminders {
         prefs.edit().putString(KEY_IDS, "").apply()
     }
 
-    private fun pending(ctx: Context, id: Int, task: String, whenText: String): PendingIntent {
+    private fun pending(ctx: Context, id: Int, task: String, whenText: String): PendingIntent =
+        pendingFor(ctx, id, "task", task, whenText)
+
+    private fun pendingFor(ctx: Context, id: Int, kind: String, task: String, whenText: String): PendingIntent {
         val i = Intent(ctx, ReminderReceiver::class.java)
+        i.putExtra("kind", kind)
         i.putExtra("task", task)
         i.putExtra("when", whenText)
         var flags = PendingIntent.FLAG_UPDATE_CURRENT
@@ -125,7 +131,98 @@ object Reminders {
         return c.timeInMillis
     }
 
+    /** تنبيهين بس: 1:10 و 1:30 بعد منتصف يوم الشيفت، ولو الانصراف لسه مش مسجل. */
+    fun scheduleCheckout(ctx: Context, p: Payload) {
+        try {
+            ensureChannel(ctx)
+            val am = alarmManager(ctx) ?: return
+            val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+            for (id in intArrayOf(ID_OUT_1, ID_OUT_2)) {
+                try { am.cancel(pendingFor(ctx, id, "checkout", "", "")) } catch (e: Exception) { }
+            }
+
+            val s = p.data.shift
+            val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+            val useY = hour < 2
+            val date = if (useY) s.yesterday else s.today
+            val inT = if (useY) s.yIn else s.inT
+            val out = if (useY) s.yOut else s.out
+            if (date.isBlank() || inT.isBlank() || out.isNotBlank()) return
+
+            val base = dayMillis(date) ?: return
+            val slots = listOf(
+                Pair(ID_OUT_1, base + 70L * 60L * 1000L),
+                Pair(ID_OUT_2, base + 90L * 60L * 1000L)
+            )
+            val ids = ArrayList<String>()
+            for (slot in slots) {
+                if (slot.second <= System.currentTimeMillis() + 5000) continue
+                val pi = pendingFor(ctx, slot.first, "checkout", "", date)
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
+                        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, slot.second, pi)
+                    } else {
+                        am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, slot.second, pi)
+                    }
+                    ids.add(slot.first.toString())
+                } catch (e: Exception) {
+                    try {
+                        am.set(AlarmManager.RTC_WAKEUP, slot.second, pi)
+                        ids.add(slot.first.toString())
+                    } catch (e2: Exception) { }
+                }
+            }
+            val keep = (prefs.getString(KEY_IDS, "") ?: "").split(",")
+                .map { it.trim() }
+                .filter { it.isNotBlank() && it != ID_OUT_1.toString() && it != ID_OUT_2.toString() }
+            prefs.edit().putString(KEY_IDS, (keep + ids).joinToString(",")).apply()
+        } catch (e: Exception) {
+        }
+    }
+
+    /** تنبيه الانصراف: بنتأكد لحظة الإشعار إن الانصراف لسه مش مسجل. */
+    fun notifyCheckout(ctx: Context, date: String) {
+        try {
+            val cache = Store(ctx).cache
+            if (cache != null) {
+                val o = jo(cache)
+                if (o != null) {
+                    val s = parsePayload(o).data.shift
+                    val out = when (date) {
+                        s.today -> s.out
+                        s.yesterday -> s.yOut
+                        else -> ""
+                    }
+                    if (out.isNotBlank()) return
+                }
+            }
+            val label = shortDate(date)
+            notifyText(
+                ctx,
+                L("لسه مسجلتش انصراف شيفت ", "No check-out yet for the ") + label,
+                L("افتح التطبيق وسجّل الانصراف عشان ساعاتك تتحسب صح.", "Open the app and record it so your hours count.")
+            )
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun dayMillis(date: String): Long? {
+        val d = Regex("^(\d{4})-(\d{2})-(\d{2})$").find(date.trim()) ?: return null
+        val y = d.groupValues[1].toIntOrNull() ?: return null
+        val mo = d.groupValues[2].toIntOrNull() ?: return null
+        val day = d.groupValues[3].toIntOrNull() ?: return null
+        val c = Calendar.getInstance()
+        c.set(y, mo - 1, day, 0, 0, 0)
+        c.set(Calendar.MILLISECOND, 0)
+        return c.timeInMillis
+    }
+
     fun notifyTask(ctx: Context, task: String, whenText: String) {
+        notifyText(ctx, task.ifBlank { L("مهمة", "Task") }, whenText)
+    }
+
+    private fun notifyText(ctx: Context, title: String, body: String) {
         try {
             ensureChannel(ctx)
             if (!canNotify(ctx)) return
@@ -136,15 +233,15 @@ object Reminders {
             val pi = PendingIntent.getActivity(ctx, 1, open, oflags)
             val n = NotificationCompat.Builder(ctx, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_saati)
-                .setContentTitle(task.ifBlank { L("مهمة", "Task") })
-                .setContentText(whenText)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(whenText))
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setContentIntent(pi)
                 .build()
             val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            nm.notify((task + whenText).hashCode(), n)
+            nm.notify((title + body).hashCode(), n)
         } catch (e: Exception) {
         }
     }
@@ -152,9 +249,14 @@ object Reminders {
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
+        val kind = intent.getStringExtra("kind").orEmpty()
         val task = intent.getStringExtra("task").orEmpty()
         val whenText = intent.getStringExtra("when").orEmpty()
-        Reminders.notifyTask(ctx, task, whenText)
+        if (kind == "checkout") {
+            Reminders.notifyCheckout(ctx, whenText)
+        } else {
+            Reminders.notifyTask(ctx, task, whenText)
+        }
     }
 }
 

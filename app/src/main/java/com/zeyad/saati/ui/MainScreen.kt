@@ -232,13 +232,13 @@ private fun DayChip(label: String, color: Color, border: Color, filled: Boolean,
 @Composable
 private fun ShiftCard(app: AppState, s: ShiftInfo) {
     val pal = LocalPal.current
-    // الكارت بيوري الشيفت اللي فاتح فعلاً: لو شيفت امبارح لسه مفتوح، هو اللي بيتسجل عليه
-    val useY = s.openYesterday
-    val dayLabel = if (useY) shortDate(s.yesterday) else shortDate(s.today)
-    val head = if (useY) L("شيفت امبارح ", "Yesterday's shift ") + dayLabel
-    else L("شيفت النهارده ", "Today's shift ") + dayLabel
-    val inVal = if (useY) s.yIn else s.inT
-    val outVal = if (useY) s.yOut else s.out
+    // اليوم ما بيقفلش 12 بالليل — بيفضل مفتوح لحد 2 الصبح
+    val v = app.shiftView()
+    val head = if (v.useY) L("شيفت امبارح ", "Yesterday's shift ") + shortDate(v.date)
+    else L("شيفت النهارده ", "Today's shift ") + shortDate(v.date)
+    val inVal = v.inT
+    val outVal = v.out
+    val vac = app.isVacation(v.date)
 
     CardBox {
         Eyebrow(head, pal.a1)
@@ -249,8 +249,7 @@ private fun ShiftCard(app: AppState, s: ShiftInfo) {
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             GhostButton(
-                if (s.vacation) L("شيل اجازة النهارده", "Undo today's vacation")
-                else L("أجازة النهارده", "Today off"),
+                if (vac) L("شيل الاجازة", "Remove vacation") else L("أجازة", "Vacation"),
                 Modifier.weight(1f)
             ) { app.toggleTodayVacation() }
             PrimaryButton(
@@ -262,9 +261,8 @@ private fun ShiftCard(app: AppState, s: ShiftInfo) {
         GhostButton(L("سجل الأيام", "Days log"), Modifier.fillMaxWidth()) { app.screen = "days" }
 
         val nudge = when {
+            v.isOpen -> L("لسه مسجلتش انصراف شيفت ", "No check-out logged for the shift ") + shortDate(v.date)
             s.nudgeIn -> L("لسه مسجلتش حضور النهارده", "You have not logged today's check-in")
-            s.nudgeOut -> L("لسه مسجلتش انصراف شيفت ", "No check-out logged for the shift ") +
-                (if (s.yesterday.isNotBlank()) shortDate(s.yesterday) else L("امبارح", "yesterday"))
             else -> ""
         }
         if (nudge.isNotBlank()) {

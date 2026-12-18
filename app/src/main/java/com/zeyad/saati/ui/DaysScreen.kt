@@ -39,7 +39,16 @@ import com.zeyad.saati.shortDate
 fun DaysScreen(app: AppState) {
     val pal = LocalPal.current
     val p = app.payload
-    val days = p?.data?.days ?: emptyList()
+    val v = app.shiftView()
+    val serverDays = p?.data?.days ?: emptyList()
+    // اليوم المفتوح بيظهر في السجل على طول، مش لما يخلص
+    val days = if (v.date.isNotBlank() && (v.inT.isNotBlank() || v.out.isNotBlank()) &&
+        serverDays.none { it.date == v.date }
+    ) {
+        serverDays + DayLog(v.date, dayLabel(v.date), v.inT, v.out, "", false)
+    } else {
+        serverDays
+    }
     val arc = p?.archive
 
     Column(Modifier.fillMaxSize()) {
@@ -127,6 +136,14 @@ private fun DayRow(app: AppState, d: DayLog) {
             Icon(Icons.Filled.Edit, contentDescription = null, tint = pal.ink3, modifier = Modifier.width(16.dp))
         }
     }
+}
+
+/** "2026-12-18" -> "12/18" */
+private fun dayLabel(date: String): String {
+    val m = Regex("^(\d{4})-(\d{2})-(\d{2})$").find(date.trim()) ?: return date
+    val mo = m.groupValues[2].toIntOrNull() ?: return date
+    val d = m.groupValues[3].toIntOrNull() ?: return date
+    return mo.toString() + "/" + d.toString()
 }
 
 @Composable

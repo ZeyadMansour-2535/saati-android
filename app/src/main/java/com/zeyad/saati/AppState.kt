@@ -34,6 +34,20 @@ data class ShiftTarget(
 
 data class DayTarget(val date: String = "", val label: String = "", val on: Boolean = true)
 
+/**
+ * الشيفت اللي التطبيق شغال عليه دلوقتي.
+ * اليوم ما بيقفلش الساعة 12 بالليل — بيفضل مفتوح لحد 2 الصبح،
+ * وبعد كده بس بيقلب على اليوم الجديد.
+ */
+data class ShiftView(
+    val date: String = "",
+    val inT: String = "",
+    val out: String = "",
+    val useY: Boolean = false
+) {
+    val isOpen: Boolean get() = inT.isNotBlank() && out.isBlank()
+}
+
 class AppState(val ctx: Context) {
     private val store = Store(ctx)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -81,6 +95,19 @@ class AppState(val ctx: Context) {
             }
         }
     }
+
+    fun shiftView(): ShiftView {
+        val s = payload?.data?.shift ?: ShiftInfo()
+        val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val useY = h < 2
+        val date = if (useY) s.yesterday else s.today
+        val inT = if (useY) s.yIn else s.inT
+        val out = if (useY) s.yOut else s.out
+        return ShiftView(date, inT, out, useY)
+    }
+
+    fun isVacation(date: String): Boolean =
+        payload?.data?.vacations?.any { it.date == date } == true
 
     fun toast(msg: String) {
         toastMsg = msg
@@ -138,6 +165,7 @@ class AppState(val ctx: Context) {
                 store.cache = text
                 Reminders.ensureChannel(ctx)
                 Reminders.scheduleAll(ctx, fresh.tasks)
+                Reminders.scheduleCheckout(ctx, fresh)
                 flushQueue()
             } else {
                 val c = store.cache
@@ -258,10 +286,10 @@ class AppState(val ctx: Context) {
     }
 
     fun toggleTodayVacation() {
-        val s = payload?.data?.shift ?: ShiftInfo()
-        val date = s.today.ifBlank { todayISO() }
-        val want = !s.vacation
-        if (want && (s.inT.isNotBlank() || s.out.isNotBlank())) {
+        val v = shiftView()
+        val date = v.date.ifBlank { todayISO() }
+        val want = !isVacation(date)
+        if (want && (v.inT.isNotBlank() || v.out.isNotBlank())) {
             toast(
                 L(
                     "النهارده فيه تسجيل — امسحه الأول لو اليوم اجازة",
@@ -331,10 +359,11 @@ class AppState(val ctx: Context) {
                 outVal = d.out
             }
         } else {
-            useY = s.openYesterday
-            date = if (useY) s.yesterday.ifBlank { s.today } else s.today.ifBlank { todayISO() }
-            inVal = if (useY) s.yIn else s.inT
-            outVal = if (useY) s.yOut else s.out
+            val v = shiftView()
+            useY = v.useY
+            date = v.date.ifBlank { todayISO() }
+            inVal = v.inT
+            outVal = v.out
         }
 
         val pi = parseT(inVal)
