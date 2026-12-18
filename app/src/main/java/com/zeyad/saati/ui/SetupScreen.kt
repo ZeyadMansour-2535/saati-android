@@ -121,7 +121,7 @@ fun SetupScreen(app: AppState) {
                     )
                 } else {
                     app.setupErr = ""
-                    app.setUrl(v)
+                    app.saveUrl(v)
                     app.toast(L("بجرّب الرابط...", "Testing the link..."))
                     app.screen = "main"
                     app.load()

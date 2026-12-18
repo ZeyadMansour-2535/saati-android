@@ -563,7 +563,7 @@ fun AccentSheet(app: AppState) {
                     value = hue,
                     onValueChange = {
                         hue = it
-                        app.setAccent(Accent(it, 84f, 60f))
+                        app.applyAccent(Accent(it, 84f, 60f))
                     },
                     valueRange = 0f..360f,
                     colors = SliderDefaults.colors(
@@ -592,7 +592,7 @@ private fun Swatch(app: AppState, a: Accent, light: Boolean) {
             .clip(CircleShape)
             .background(swatchColor(a, light))
             .border(2.dp, if (selected) pal.ink else pal.hair, CircleShape)
-            .clickable { app.setAccent(a) }
+            .clickable { app.applyAccent(a) }
     )
 }
 

@@ -98,18 +98,18 @@ class AppState(val ctx: Context) {
         load()
     }
 
-    fun setAccent(a: Accent) {
+    fun applyAccent(a: Accent) {
         accent = a
         store.accent = a.h.toString() + "," + a.s.toString() + "," + a.l.toString()
     }
 
-    fun setUrl(v: String) {
+    fun saveUrl(v: String) {
         url = v.trim()
         store.url = url
     }
 
     fun clearUrl() {
-        setUrl("")
+        saveUrl("")
         store.cache = null
         payload = null
         setupErr = ""
