@@ -1,0 +1,137 @@
+package com.zeyad.saati.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.zeyad.saati.AppState
+import com.zeyad.saati.DayLog
+import com.zeyad.saati.L
+import com.zeyad.saati.LocalPal
+import com.zeyad.saati.ampmText
+import com.zeyad.saati.cnt
+import com.zeyad.saati.shortDate
+
+@Composable
+fun DaysScreen(app: AppState) {
+    val pal = LocalPal.current
+    val p = app.payload
+    val days = p?.data?.days ?: emptyList()
+    val arc = p?.archive
+
+    Column(Modifier.fillMaxSize()) {
+        AppBar(title = L("سجل الأيام", "Days log"), onBack = { app.screen = "main" }, actions = {
+            Pill(if (days.isEmpty()) L("فاضي", "Empty") else cnt(days.size, "يوم", "day", "days"))
+        })
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (arc != null) {
+                CardBox(borderColor = pal.a1.copy(alpha = 0.35f)) {
+                    Eyebrow(L("سجل ", "Log for ") + arc.month + L(" جاهز كـ PDF", " is ready as a PDF"), pal.a1)
+                    NoteText(
+                        L("متاح لحد ", "Available until ") + shortDate(arc.until) +
+                            L("، وبعد كده بيتشال من الصفحة.", ", then it is removed from this page.")
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    PrimaryButton(L("نزّل PDF", "Download PDF"), Modifier.fillMaxWidth()) {
+                        app.downloadPdf(arc.month)
+                    }
+                }
+            }
+            CardBox {
+                Eyebrow(L("ملف الشهر", "Month file"), pal.a1)
+                NoteText(
+                    L(
+                        "تقدر تنزّل ملف PDF بأيام الشهر اللي اتسجلت لحد دلوقتي، في أي وقت.",
+                        "Download a PDF of the days logged so far this month, any time you want."
+                    )
+                )
+                Spacer(Modifier.height(10.dp))
+                GhostButton(L("نزّل ملف الشهر ده", "Download this month file"), Modifier.fillMaxWidth()) {
+                    app.downloadPdf(p?.data?.month ?: "")
+                }
+            }
+            if (days.isEmpty()) {
+                EmptyBox(L("مفيش أيام مسجلة الشهر ده لسه.", "No days logged this month yet."))
+            }
+            for (d in days) DayRow(app, d)
+        }
+    }
+}
+
+@Composable
+private fun DayRow(app: AppState, d: DayLog) {
+    val pal = LocalPal.current
+    val right = if (d.vac) {
+        L("اجازة", "Vacation")
+    } else {
+        (if (d.inT.isBlank()) "—" else ampmText(d.inT)) + "  ←  " + (if (d.out.isBlank()) "—" else ampmText(d.out))
+    }
+    val base = Modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(18.dp))
+        .background(pal.card)
+        .border(1.dp, pal.hair, RoundedCornerShape(18.dp))
+    val clickable = if (d.vac) base else base.clickable { app.openShift(d.date, d.label) }
+
+    Row(
+        modifier = clickable.padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(d.label, color = pal.ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        Spacer(Modifier.width(12.dp))
+        Text(
+            right,
+            color = if (d.vac) pal.a1 else pal.ink2,
+            fontSize = 14.sp,
+            fontWeight = if (d.vac) FontWeight.Bold else FontWeight.Normal,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            if (d.hours.isBlank()) "" else d.hours + L(" س", "h"),
+            color = pal.a1,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+        if (!d.vac) {
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.Filled.Edit, contentDescription = null, tint = pal.ink3, modifier = Modifier.width(16.dp))
+        }
+    }
+}
+
+@Composable
+fun SectionLabel(text: String) {
+    val pal = LocalPal.current
+    Box(Modifier.fillMaxWidth().height(1.dp).background(pal.hair))
+    Text(text, color = pal.ink3, fontSize = 12.sp)
+}

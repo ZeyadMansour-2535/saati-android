@@ -1,0 +1,544 @@
+package com.zeyad.saati
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.util.Calendar
+
+data class PendingTask(val uid: String, val task: String, val date: String, val time: String)
+
+data class ShiftTarget(
+    val date: String = "",
+    val label: String = "",
+    val edit: Boolean = false,
+    val useY: Boolean = false,
+    val origIn: String = "",
+    val origOut: String = "",
+    val inOn: Boolean = true,
+    val outOn: Boolean = false,
+    val inH: Int = 12,
+    val inM: Int = 0,
+    val inP: String = "م",
+    val outH: Int = 12,
+    val outM: Int = 0,
+    val outP: String = "ص"
+)
+
+data class DayTarget(val date: String = "", val label: String = "", val on: Boolean = true)
+
+class AppState(val ctx: Context) {
+    private val store = Store(ctx)
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    var url by mutableStateOf(store.url)
+        private set
+    var theme by mutableStateOf(if (store.theme == "light") "light" else "dark")
+        private set
+    var lang by mutableStateOf(if (store.lang == "en") "en" else "ar")
+        private set
+    var accent by mutableStateOf(parseAccent(store.accent))
+        private set
+    var payload by mutableStateOf<Payload?>(null)
+        private set
+    var offline by mutableStateOf(false)
+        private set
+    var loading by mutableStateOf(false)
+        private set
+    var screen by mutableStateOf("main")
+    var sheet by mutableStateOf("")
+    var toastMsg by mutableStateOf("")
+        private set
+    var toastId by mutableStateOf(0)
+        private set
+    var setupErr by mutableStateOf("")
+    var queue by mutableStateOf(loadQueue(store.queue))
+        private set
+    var shiftTarget by mutableStateOf(ShiftTarget())
+    var dayTarget by mutableStateOf(DayTarget())
+    var busy by mutableStateOf("")
+        private set
+
+    private var flushing = false
+
+    init {
+        val c = store.cache
+        if (c != null && url.isNotBlank()) {
+            val o = jo(c)
+            if (o != null) {
+                val p = parsePayload(o)
+                if (p.ok) payload = p
+            }
+        }
+    }
+
+    fun toast(msg: String) {
+        toastMsg = msg
+        toastId += 1
+    }
+
+    fun clearToast() {
+        toastMsg = ""
+    }
+
+    fun toggleTheme() {
+        theme = if (theme == "dark") "light" else "dark"
+        store.theme = theme
+    }
+
+    fun toggleLang() {
+        lang = if (lang == "en") "ar" else "en"
+        store.lang = lang
+        load()
+    }
+
+    fun setAccent(a: Accent) {
+        accent = a
+        store.accent = a.h.toString() + "," + a.s.toString() + "," + a.l.toString()
+    }
+
+    fun setUrl(v: String) {
+        url = v.trim()
+        store.url = url
+    }
+
+    fun clearUrl() {
+        setUrl("")
+        store.cache = null
+        payload = null
+        setupErr = ""
+        screen = "setup"
+    }
+
+    fun load() {
+        if (url.isBlank()) {
+            screen = "setup"
+            return
+        }
+        loading = true
+        scope.launch {
+            val text = withContext(Dispatchers.IO) { Api.getJson(url, "lang=" + lang) }
+            val o = text?.let { jo(it) }
+            loading = false
+            if (o != null && o.optBoolean("ok", false)) {
+                payload = parsePayload(o)
+                offline = false
+                store.cache = text
+                flushQueue()
+            } else {
+                val c = store.cache
+                if (c != null) {
+                    val co = jo(c)
+                    if (co != null) {
+                        val cp = parsePayload(co)
+                        if (cp.ok) {
+                            payload = cp
+                            offline = true
+                        }
+                    }
+                }
+                if (payload == null) {
+                    screen = "setup"
+                    val err = o?.optString("error").orEmpty()
+                    setupErr = if (err.isBlank()) {
+                        L(
+                            "مش قادر أوصل للبيانات. اتأكد إن النت شغال وإن الرابط صح.",
+                            "Cannot reach the data. Check the internet and the link."
+                        )
+                    } else err
+                }
+            }
+        }
+    }
+
+    fun flushQueue() {
+        if (flushing || queue.isEmpty() || url.isBlank()) return
+        flushing = true
+        scope.launch {
+            var any = false
+            for (q in queue.toList()) {
+                val body = JSONObject()
+                    .put("action", "addTask")
+                    .put("task", q.task)
+                    .put("date", q.date)
+                    .put("time", q.time)
+                val res = withContext(Dispatchers.IO) { Api.postJson(url, body.toString()) }
+                val o = res?.let { jo(it) }
+                if (o != null && o.optBoolean("ok", false)) {
+                    queue = queue.filter { it.uid != q.uid }
+                    any = true
+                }
+            }
+            store.queue = encodeQueue(queue)
+            flushing = false
+            if (any) load()
+        }
+    }
+
+    fun addTask(text: String, date: String, time: String) {
+        val item = PendingTask("q" + System.currentTimeMillis().toString(), text, date, time)
+        queue = queue + item
+        store.queue = encodeQueue(queue)
+        sheet = ""
+        toast(L("بيتسجل...", "Saving..."))
+        flushQueue()
+    }
+
+    fun post(body: JSONObject, done: (JSONObject?) -> Unit = {}) {
+        if (url.isBlank()) {
+            toast(L("محتاج نت عشان يتسجل", "Needs internet to save"))
+            done(null)
+            return
+        }
+        scope.launch {
+            val res = withContext(Dispatchers.IO) { Api.postJson(url, body.toString()) }
+            val o = res?.let { jo(it) }
+            done(o)
+            load()
+        }
+    }
+
+    fun tickTask(t: TaskItem) {
+        val want = !t.done
+        val pl = payload
+        if (pl != null) {
+            payload = pl.copy(
+                tasks = pl.tasks.map {
+                    if (it.row == t.row && it.task == t.task) {
+                        it.copy(done = want, doneDate = if (want) todayISO() else "")
+                    } else it
+                }
+            )
+        }
+        toast(if (want) L("خلصت ✓", "Done ✓") else L("رجعت زي ما كانت", "Back as it was"))
+        val body = JSONObject()
+            .put("action", "setTaskDone")
+            .put("row", t.row)
+            .put("task", t.task)
+            .put("date", t.date)
+            .put("time", t.time)
+            .put("done", want)
+        post(body) { o ->
+            if (o == null || !o.optBoolean("ok", false)) {
+                val err = o?.optString("error").orEmpty()
+                toast(
+                    if (err.isBlank()) L("محتاج نت عشان تتسجل", "Needs internet to save") else err
+                )
+            }
+        }
+    }
+
+    fun toggleTodayVacation() {
+        val s = payload?.data?.shift ?: ShiftInfo()
+        val date = s.today.ifBlank { todayISO() }
+        val want = !s.vacation
+        if (want && (s.inT.isNotBlank() || s.out.isNotBlank())) {
+            toast(
+                L(
+                    "النهارده فيه تسجيل — امسحه الأول لو اليوم اجازة",
+                    "Today already has a log — clear it first if it is a vacation"
+                )
+            )
+            return
+        }
+        toast(if (want) L("بيسجل اجازة...", "Marking vacation...") else L("بيشيل الاجازة...", "Removing vacation..."))
+        val body = JSONObject()
+            .put("action", "setVacation")
+            .put("date", date)
+            .put("on", want)
+            .put("force", false)
+        post(body) { o ->
+            if (o != null && o.optBoolean("ok", false)) {
+                toast(if (want) L("النهارده اجازة", "Today is a vacation") else L("اتشالت الاجازة", "Vacation removed"))
+            } else if (o != null) {
+                val m = o.optString("message").orEmpty().ifBlank { o.optString("error").orEmpty() }
+                toast(
+                    if (m.isBlank()) L("مش قادر أسجلها — يمكن فيه تسجيل شغل في اليوم ده", "Could not save it — this day may already have a work log") else m
+                )
+            }
+        }
+    }
+
+    fun applyDay() {
+        val want = dayTarget.on
+        val date = dayTarget.date
+        val label = dayTarget.label
+        sheet = ""
+        toast(L("بيسجل...", "Saving..."))
+        val body = JSONObject()
+            .put("action", "setVacation")
+            .put("date", date)
+            .put("on", want)
+            .put("force", false)
+        post(body) { o ->
+            if (o != null && o.optBoolean("ok", false)) {
+                toast(if (want) L("اتسجلت اجازة ", "Marked vacation ") + label else L("اتشالت اجازة ", "Vacation removed ") + label)
+            } else if (o != null) {
+                val m = o.optString("message").orEmpty().ifBlank { o.optString("error").orEmpty() }
+                toast(if (m.isBlank()) L("مش قادر أتأكد إنه اتسجل — افتح الشيت وشوف", "Could not confirm it saved — open the sheet and check") else m)
+            }
+        }
+    }
+
+    fun openShift(editDate: String?, label: String?) {
+        val s = payload?.data?.shift ?: ShiftInfo()
+        val cal = Calendar.getInstance()
+        val hour24 = cal.get(Calendar.HOUR_OF_DAY)
+        val nowP = if (hour24 < 12) "ص" else "م"
+        val nowH = ((hour24 + 11) % 12) + 1
+        val nowM = cal.get(Calendar.MINUTE)
+
+        val editing = editDate != null
+        var date: String
+        var inVal = ""
+        var outVal = ""
+        var useY = false
+
+        if (editing) {
+            date = editDate ?: todayISO()
+            val d = payload?.data?.days?.firstOrNull { it.date == date }
+            if (d != null) {
+                inVal = d.inT
+                outVal = d.out
+            }
+        } else {
+            useY = s.openYesterday
+            date = if (useY) s.yesterday.ifBlank { s.today } else s.today.ifBlank { todayISO() }
+            inVal = if (useY) s.yIn else s.inT
+            outVal = if (useY) s.yOut else s.out
+        }
+
+        val pi = parseT(inVal)
+        val po = parseT(outVal)
+        val inP = pi?.p?.ifBlank { inferP("in") } ?: inferP("in")
+        val outP = po?.p?.ifBlank { inferP("out") } ?: inferP("out")
+
+        var inOn: Boolean
+        var outOn: Boolean
+        if (editing) {
+            inOn = true
+            outOn = true
+        } else if (inVal.isBlank() && outVal.isBlank()) {
+            inOn = true
+            outOn = false
+        } else if (inVal.isNotBlank() && outVal.isBlank()) {
+            inOn = false
+            outOn = true
+        } else {
+            inOn = false
+            outOn = false
+        }
+
+        shiftTarget = ShiftTarget(
+            date = date,
+            label = label.orEmpty(),
+            edit = editing,
+            useY = useY,
+            origIn = inVal,
+            origOut = outVal,
+            inOn = inOn,
+            outOn = outOn,
+            inH = pi?.h ?: nowH,
+            inM = pi?.m ?: nowM,
+            inP = inP,
+            outH = po?.h ?: nowH,
+            outM = po?.m ?: nowM,
+            outP = outP
+        )
+        sheet = "shift"
+    }
+
+    fun saveShift(
+        inOn: Boolean,
+        outOn: Boolean,
+        inH: Int,
+        inM: Int,
+        inP: String,
+        outH: Int,
+        outM: Int,
+        outP: String
+    ) {
+        val t = shiftTarget
+        val body = JSONObject()
+            .put("action", "saveShift")
+            .put("date", t.date)
+            .put("force", true)
+        var wantIn = false
+        var wantOut = false
+        if (inOn && !sameAs("in", t.origIn, inH, inM, inP)) {
+            body.put("in", to24(inH, inM, inP))
+            body.put("inP", inP)
+            wantIn = true
+        }
+        if (outOn && !sameAs("out", t.origOut, outH, outM, outP)) {
+            body.put("out", to24(outH, outM, outP))
+            body.put("outP", outP)
+            wantOut = true
+        }
+        if (!wantIn && !wantOut) {
+            toast(L("مفيش تغيير", "Nothing changed"))
+            return
+        }
+        sheet = ""
+        toast(L("بيسجل...", "Saving..."))
+        post(body) { o ->
+            if (o == null) {
+                toast(L("محتاج نت عشان يتسجل الوقت", "Needs internet to save the time"))
+            } else if (o.optBoolean("ok", false)) {
+                if (wantIn && wantOut) {
+                    toast(L("اتسجل الحضور والانصراف", "Check-in and check-out saved"))
+                } else if (wantIn) {
+                    toast(L("اتسجل الحضور ", "Checked in ") + inH.toString() + ":" + pad2(inM) + ampmMark(inP))
+                } else {
+                    toast(L("اتسجل الانصراف ", "Checked out ") + outH.toString() + ":" + pad2(outM) + ampmMark(outP))
+                }
+            } else {
+                val err = o.optString("error").orEmpty()
+                toast(if (err.isBlank()) L("مش قادر أتأكد إنه اتسجل — افتح الشيت وشوف", "Could not confirm it saved — open the sheet and check") else err)
+            }
+        }
+    }
+
+    fun clearDay() {
+        val date = shiftTarget.date
+        if (date.isBlank()) return
+        sheet = ""
+        toast(L("بيمسح...", "Deleting..."))
+        val body = JSONObject()
+            .put("action", "saveShift")
+            .put("date", date)
+            .put("clear", true)
+            .put("force", true)
+        post(body) { o ->
+            if (o == null) {
+                toast(L("محتاج نت عشان يتمسح", "Needs internet to delete"))
+            } else if (o.optBoolean("ok", false)) {
+                toast(L("اتمسح من السجل", "Removed from the log"))
+            } else {
+                val err = o.optString("error").orEmpty()
+                toast(if (err.isBlank()) L("مش قادر أتأكد — افتح الشيت وشوف", "Could not confirm — open the sheet and check") else err)
+            }
+        }
+    }
+
+    fun downloadPdf(month: String) {
+        if (month.isBlank()) {
+            toast(L("مفيش بيانات", "No data yet"))
+            return
+        }
+        if (url.isBlank()) {
+            toast(L("مش مربوط بالبيانات", "Not connected to the data"))
+            return
+        }
+        if (busy == "pdf") return
+        busy = "pdf"
+        toast(L("بجهّز الـ PDF...", "Preparing the PDF..."))
+        scope.launch {
+            val q = "action=monthPdf&month=" + java.net.URLEncoder.encode(month, "UTF-8") + "&lang=" + lang
+            val text = withContext(Dispatchers.IO) { Api.getJson(url, q) }
+            val o = text?.let { jo(it) }
+            var msg = L("مش قادر أطلع الـ PDF", "Could not build the PDF")
+            if (o != null && o.optBoolean("ok", false)) {
+                val b64 = o.optString("b64").orEmpty()
+                val name = o.optString("filename").orEmpty().ifBlank { "saati-" + month.replace("/", "-") + ".pdf" }
+                if (b64.isNotBlank()) {
+                    val bytes = withContext(Dispatchers.IO) {
+                        try {
+                            android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
+                        } catch (e: Exception) {
+                            null
+                        }
+                    }
+                    if (bytes != null) {
+                        val saved = withContext(Dispatchers.IO) { PdfSaver.save(ctx, bytes, name) }
+                        if (saved != null) msg = L("نزل الـ PDF: ", "PDF downloaded: ") + saved
+                    }
+                }
+            } else if (o != null) {
+                val err = o.optString("error").orEmpty()
+                if (err.isNotBlank()) msg = err
+            }
+            busy = ""
+            toast(msg)
+        }
+    }
+}
+
+fun pad2(n: Int): String = if (n < 10) "0" + n.toString() else n.toString()
+
+fun todayISO(): String {
+    val c = Calendar.getInstance()
+    return c.get(Calendar.YEAR).toString() + "-" + pad2(c.get(Calendar.MONTH) + 1) + "-" + pad2(c.get(Calendar.DAY_OF_MONTH))
+}
+
+data class T12(val h: Int, val m: Int, val p: String)
+
+fun parseT(v: String?): T12? {
+    var s = (v ?: "").trim()
+    if (s.isEmpty()) return null
+    var p = ""
+    val last = s[s.length - 1]
+    if (last == 'ص' || last == 'م') {
+        p = last.toString()
+        s = s.substring(0, s.length - 1).trim()
+    }
+    val m = Regex("^(\\d{1,2}):(\\d{2})$").find(s) ?: return null
+    val h = m.groupValues[1].toIntOrNull() ?: return null
+    val mm = m.groupValues[2].toIntOrNull() ?: return null
+    if (h > 23 || mm > 59) return null
+    return T12(((h + 11) % 12) + 1, mm, p)
+}
+
+fun inferP(kind: String): String = if (kind == "in") "م" else "ص"
+
+fun ampmMark(p: String): String = if (Lang.en) (if (p == "ص") " AM" else " PM") else p
+
+fun sameAs(kind: String, orig: String?, h12: Int, m: Int, p: String): Boolean {
+    val t = parseT(orig) ?: return false
+    val op = if (t.p.isBlank()) inferP(kind) else t.p
+    return t.h == h12 && t.m == m && op == p
+}
+
+fun to24(h12: Int, m: Int, p: String): String {
+    val h24 = (h12 % 12) + if (p == "م") 12 else 0
+    return pad2(h24) + ":" + pad2(m)
+}
+
+fun ampmText(v: String): String {
+    if (!Lang.en || v.isBlank()) return v
+    return v.replace("ص", " AM").replace("م", " PM").replace(Regex("\\s+"), " ").trim()
+}
+
+fun cnt(n: Int, ar: String, one: String, many: String): String =
+    if (Lang.en) n.toString() + " " + (if (n == 1) one else many) else n.toString() + " " + ar
+
+fun orDash(v: String?): String = if (v.isNullOrBlank()) "-" else v
+
+fun shortDate(s: String?): String {
+    val m = Regex("^(\\d{4})-(\\d{2})-(\\d{2})$").find(s ?: "") ?: return s ?: ""
+    return m.groupValues[3] + "/" + m.groupValues[2]
+}
+
+fun monthPrefix(p: Payload?): String {
+    val mm = p?.data?.month ?: ""
+    val m = Regex("^(\\d{1,2})/(\\d{4})$").find(mm)
+    if (m != null) {
+        val mo = m.groupValues[1].toIntOrNull() ?: 1
+        return m.groupValues[2] + "-" + pad2(mo)
+    }
+    val c = Calendar.getInstance()
+    return c.get(Calendar.YEAR).toString() + "-" + pad2(c.get(Calendar.MONTH) + 1)
+}
+
+fun shiftLabel(t: ShiftTarget): String {
+    if (t.edit) {
+        return L("تعديل شيفت ", "Editing shift ") + (if (t.label.isBlank()) t.date else t.label)
+    }
+    return L("شيفت ", "Shift ") + t.date + (if (t.useY) L(" · امبارح", " · yesterday") else L(" · النهارده", " · today"))
+}
