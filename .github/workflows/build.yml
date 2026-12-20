@@ -24,6 +24,27 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Set up the signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.SAATI_KEYSTORE_B64 }}
+          STORE_PASS: ${{ secrets.SAATI_STORE_PASS }}
+          KEY_PASS: ${{ secrets.SAATI_KEY_PASS }}
+          KEY_ALIAS: ${{ secrets.SAATI_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_B64:-}" ]; then
+            echo "::error::SAATI_KEYSTORE_B64 secret is not set"
+            exit 1
+          fi
+          KS="$RUNNER_TEMP/saati-signing.jks"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS"
+          {
+            echo "SAATI_KEYSTORE=$KS"
+            echo "SAATI_STORE_PASS=$STORE_PASS"
+            echo "SAATI_KEY_PASS=$KEY_PASS"
+            echo "SAATI_KEY_ALIAS=${KEY_ALIAS:-saati}"
+          } >> "$GITHUB_ENV"
+
       - name: Build release APK
         run: |
           set -o pipefail
@@ -54,6 +75,12 @@ jobs:
               app/build/test-results/testReleaseUnitTest/*.xml 2>/dev/null | head -5
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify the signature
+        run: |
+          APKS=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | tail -1)
+          if [ -z "$APKS" ]; then APKS=$(find /usr/local/lib/android -name apksigner -type f | tail -1); fi
+          "$APKS" verify --print-certs app/build/outputs/apk/release/app-release.apk
 
       - name: Collect APK
         run: |

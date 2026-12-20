@@ -17,12 +17,17 @@ android {
         versionName = "1.0." + runNumber
     }
 
+    /* مفتاح التوقيع مش في الريبو. الباسوردات والكياستور بييجوا من GitHub Secrets
+       وقت البناء بس (شوف .github/workflows/build.yml). */
     signingConfigs {
         create("release") {
-            storeFile = file("../keystore/saati.jks")
-            storePassword = "saati2026"
-            keyAlias = "saati"
-            keyPassword = "saati2026"
+            val ksPath = System.getenv("SAATI_KEYSTORE")
+            if (!ksPath.isNullOrBlank()) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("SAATI_STORE_PASS")
+                keyAlias = System.getenv("SAATI_KEY_ALIAS") ?: "saati"
+                keyPassword = System.getenv("SAATI_KEY_PASS")
+            }
         }
     }
 

@@ -8,3 +8,9 @@ captures/
 .cxx/
 *.apk
 out/
+
+# ممنوع أي مفتاح توقيع أو باسورد في الريبو
+keystore/
+*.jks
+*.p12
+*.keystore
