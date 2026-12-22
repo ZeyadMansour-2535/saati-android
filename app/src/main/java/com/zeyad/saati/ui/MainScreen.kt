@@ -240,7 +240,13 @@ private fun ShiftCard(app: AppState, s: ShiftInfo) {
     val vac = app.isVacation(v.date)
 
     CardBox {
-        Eyebrow(head, pal.a1)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Eyebrow(head, pal.a1)
+            if (app.isShiftDouble(v)) {
+                Spacer(Modifier.width(8.dp))
+                DoubleTag()
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Slot(L("حضور", "Check-in"), ampmText(inVal), Modifier.weight(1f))
             Slot(L("انصراف", "Check-out"), ampmText(outVal), Modifier.weight(1f))

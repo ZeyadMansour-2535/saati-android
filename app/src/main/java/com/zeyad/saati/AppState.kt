@@ -127,6 +127,22 @@ class AppState(val ctx: Context) {
         return ShiftView(date, inT, out, useY)
     }
 
+    /** ساعات الشيفت المفتوح: من صف اليوم في الشيت، أو محسوبة من الحضور والانصراف */
+    fun shiftHours(v: ShiftView): String {
+        val row = payload?.data?.days?.firstOrNull { it.date == v.date }
+        if (row != null && row.hours.isNotBlank()) return row.hours
+        if (v.inT.isBlank() || v.out.isBlank()) return ""
+        val a = parseT(v.inT) ?: return ""
+        val b = parseT(v.out) ?: return ""
+        val am = minutesOf(to24(a.h, a.m, a.p)) ?: return ""
+        val bm = minutesOf(to24(b.h, b.m, b.p)) ?: return ""
+        var d = bm - am
+        if (d <= 0) d += 24 * 60
+        return String.format(java.util.Locale.US, "%.2f", d / 60.0)
+    }
+
+    fun isShiftDouble(v: ShiftView): Boolean = isDoubleShift(shiftHours(v))
+
     fun isVacation(date: String): Boolean =
         payload?.data?.vacations?.any { it.date == date } == true
 
@@ -652,6 +668,14 @@ class AppState(val ctx: Context) {
 
 /** اليوم ما بيقفلش 12 بالليل — الشيفت بيفضل مفتوح لحد 2 الصبح */
 fun useYesterdayShift(hour24: Int): Boolean = hour24 in 0..1
+
+/** "HH:MM" -> دقايق من أول اليوم */
+fun minutesOf(hhmm: String): Int? {
+    val m = Regex("^(\\d{2}):(\\d{2})$").find(hhmm.trim()) ?: return null
+    val h = m.groupValues[1].toIntOrNull() ?: return null
+    val mm = m.groupValues[2].toIntOrNull() ?: return null
+    return h * 60 + mm
+}
 
 fun pad2(n: Int): String = if (n < 10) "0" + n.toString() else n.toString()
 

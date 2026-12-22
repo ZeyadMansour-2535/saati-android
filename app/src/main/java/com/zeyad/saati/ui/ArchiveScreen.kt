@@ -121,6 +121,10 @@ private fun ArchiveDayRow(app: AppState, d: DayLog) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(d.label, color = pal.ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+        if (d.double) {
+            Spacer(Modifier.width(6.dp))
+            DoubleTag()
+        }
         Spacer(Modifier.width(10.dp))
         Text(
             right,

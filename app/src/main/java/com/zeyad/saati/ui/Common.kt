@@ -166,6 +166,27 @@ fun ThemeBtn(app: AppState) {
     }
 }
 
+/** شارة «ضبل» جنب اليوم */
+@Composable
+fun DoubleTag() {
+    val pal = LocalPal.current
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(pal.soft)
+            .border(1.dp, pal.a1.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
+            .padding(horizontal = 7.dp, vertical = 1.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            L("ضبل", "Double"),
+            color = pal.a1,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+    }
+}
+
 @Composable
 fun GearBtn(app: AppState) {
     val pal = LocalPal.current

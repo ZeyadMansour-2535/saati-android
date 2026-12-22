@@ -12,7 +12,37 @@ data class DayLog(
     val out: String,
     val hours: String,
     val vac: Boolean
-)
+) {
+    /** يوم ضبل = اليوم اللي ساعاته أكتر من أقصى يوم عادي في الشيت */
+    val double: Boolean get() = isDoubleShift(hours)
+}
+
+/** نفس تعريف السكربت: اليوم العادي لحد 10 ساعات، واليوم الضبل 15 ساعة. */
+const val MAX_NORMAL_HOURS = 10.0
+
+/** بيقرا رقم الساعات زي ما بييجي من الشيت (8.67 أو ٨٫٦٧ أو "8,67"). */
+fun parseNum(s: String?): Double? {
+    val raw = (s ?: "").trim()
+    if (raw.isBlank()) return null
+    val sb = StringBuilder()
+    for (ch in raw) {
+        val ar = "٠١٢٣٤٥٦٧٨٩".indexOf(ch)
+        when {
+            ar >= 0 -> sb.append(ar)
+            ch in '0'..'9' -> sb.append(ch)
+            ch == '.' || ch == ',' || ch == '٫' || ch == '٬' -> sb.append('.')
+        }
+    }
+    val out = sb.toString()
+    if (out.isBlank()) return null
+    return out.toDoubleOrNull()
+}
+
+/** اليوم ضبل لما ساعاته تعدّي أقصى يوم عادي (10 ساعات). */
+fun isDoubleShift(hours: String?): Boolean {
+    val v = parseNum(hours) ?: return false
+    return v > MAX_NORMAL_HOURS + 0.001
+}
 
 data class ShiftInfo(
     val today: String = "",
