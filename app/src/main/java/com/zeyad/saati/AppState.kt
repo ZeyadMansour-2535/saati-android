@@ -19,6 +19,8 @@ data class ShiftTarget(
     val date: String = "",
     val label: String = "",
     val edit: Boolean = false,
+    /** يوم فات بيتسجل لأول مرة (مش تعديل على تسجيل موجود) */
+    val miss: Boolean = false,
     val useY: Boolean = false,
     val origIn: String = "",
     val origOut: String = "",
@@ -449,7 +451,7 @@ class AppState(val ctx: Context) {
         }
     }
 
-    fun openShift(editDate: String?, label: String?) {
+    fun openShift(editDate: String?, label: String?, miss: Boolean = false) {
         val s = payload?.data?.shift ?: ShiftInfo()
         val cal = Calendar.getInstance()
         val hour24 = cal.get(Calendar.HOUR_OF_DAY)
@@ -499,21 +501,28 @@ class AppState(val ctx: Context) {
             outOn = false
         }
 
+        // يوم فات: الحضور والانصراف الاتنين مفتوحين
+        if (miss) {
+            inOn = true
+            outOn = true
+        }
+
         shiftTarget = ShiftTarget(
             date = date,
             label = label.orEmpty(),
             edit = editing,
+            miss = miss,
             useY = useY,
             origIn = inVal,
             origOut = outVal,
             inOn = inOn,
             outOn = outOn,
-            inH = pi?.h ?: nowH,
-            inM = pi?.m ?: nowM,
-            inP = inP,
-            outH = po?.h ?: nowH,
-            outM = po?.m ?: nowM,
-            outP = outP
+            inH = pi?.h ?: (if (miss) 5 else nowH),
+            inM = pi?.m ?: (if (miss) 0 else nowM),
+            inP = if (inVal.isBlank() && miss) "م" else inP,
+            outH = po?.h ?: (if (miss) 1 else nowH),
+            outM = po?.m ?: (if (miss) 0 else nowM),
+            outP = if (outVal.isBlank() && miss) "ص" else outP
         )
         sheet = "shift"
     }
@@ -744,6 +753,10 @@ fun monthPrefix(p: Payload?): String {
 }
 
 fun shiftLabel(t: ShiftTarget): String {
+    if (t.miss) {
+        return L("تسجيل ", "Logging ") + (if (t.label.isBlank()) shortDate(t.date) else t.label) +
+            L(" · يوم فات", " · past day")
+    }
     if (t.edit) {
         return L("تعديل شيفت ", "Editing shift ") + (if (t.label.isBlank()) shortDate(t.date) else t.label)
     }

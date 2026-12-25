@@ -184,9 +184,25 @@ private fun MissCard(app: AppState, miss: List<MissDay>, vac: List<MissDay>) {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             for (m in miss) {
-                DayChip(m.label, pal.warn, pal.warn.copy(alpha = 0.42f), false) {
-                    app.dayTarget = DayTarget(m.date, m.label, true)
-                    app.sheet = "day"
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(pal.soft)
+                        .border(1.dp, pal.warn.copy(alpha = 0.42f), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(m.label, color = pal.ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                    Spacer(Modifier.weight(1f))
+                    RowBtn(L("تسجيل الحضور", "Log attendance"), true) {
+                        app.openShift(m.date, m.label, true)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    RowBtn(L("اجازة", "Vacation"), false) {
+                        app.dayTarget = DayTarget(m.date, m.label, true)
+                        app.sheet = "day"
+                    }
                 }
             }
             for (v in vac) {
@@ -200,8 +216,8 @@ private fun MissCard(app: AppState, miss: List<MissDay>, vac: List<MissDay>) {
         NoteText(
             if (miss.isNotEmpty()) {
                 L(
-                    "دوس على اليوم عشان تحطه اجازة. الأيام اللي عليها «اجازة» دوس عليها عشان ترجعها.",
-                    "Tap a day to mark it a vacation. Tap a day marked «vacation» to bring it back."
+                    "«تسجيل الحضور» بيفتح اليوم ده وتكتب فيه حضور وانصراف. «اجازة» بتحطه اجازة.",
+                    "«Log attendance» opens that day so you can write its check-in and check-out. «Vacation» marks it a day off."
                 )
             } else {
                 L(
@@ -209,6 +225,28 @@ private fun MissCard(app: AppState, miss: List<MissDay>, vac: List<MissDay>) {
                     "Tap a day to bring the vacation back and undo the log."
                 )
             }
+        )
+    }
+}
+
+@Composable
+private fun RowBtn(label: String, primary: Boolean, onClick: () -> Unit) {
+    val pal = LocalPal.current
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .then(
+                if (primary) Modifier.background(Brush.horizontalGradient(listOf(pal.a1, pal.a2)))
+                else Modifier.background(pal.card).border(1.dp, pal.hair, RoundedCornerShape(999.dp))
+            )
+            .clickable { onClick() }
+            .padding(horizontal = 12.dp, vertical = 7.dp)
+    ) {
+        Text(
+            label,
+            color = if (primary) pal.btnInk else pal.ink2,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.ExtraBold
         )
     }
 }

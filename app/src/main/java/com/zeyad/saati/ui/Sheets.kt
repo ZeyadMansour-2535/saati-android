@@ -330,7 +330,7 @@ fun ShiftSheet(app: AppState) {
                     )
                     Text(shiftLabel(t), color = pal.ink3, fontSize = 12.sp)
                 }
-                if (t.edit) {
+                if (t.edit && !t.miss) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
