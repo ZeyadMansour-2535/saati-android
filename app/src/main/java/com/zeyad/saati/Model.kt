@@ -330,3 +330,76 @@ fun parseMonthView(root: JSONObject): MonthView {
         vacations = parseMissList(arr(root, "vacations"))
     )
 }
+
+/* ===================== الإيرادات ===================== */
+
+data class RevItem(val row: Int, val branch: String, val amount: Double)
+
+data class RevDay(val date: String, val label: String, val total: Double, val items: List<RevItem>)
+
+data class RevBranch(val name: String, val total: Double)
+
+data class RevenueMonth(
+    val month: String = "",
+    val total: Double = 0.0,
+    val branches: List<RevBranch> = emptyList(),
+    val days: List<RevDay> = emptyList(),
+    val avg: Double = 0.0,
+    val bestLabel: String = "",
+    val bestTotal: Double = 0.0
+)
+
+/** {"ok":true,"month":"12/2026","total":1600,"branches":[...],"days":[...],"avg":...,"best":{...}} */
+fun parseRevenue(root: JSONObject): RevenueMonth {
+    val branches = ArrayList<RevBranch>()
+    arr(root, "branches")?.let { a ->
+        for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue
+            branches.add(RevBranch(jstr(o, "name"), o.optDouble("total", 0.0)))
+        }
+    }
+    val days = ArrayList<RevDay>()
+    arr(root, "days")?.let { a ->
+        for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue
+            val items = ArrayList<RevItem>()
+            arr(o, "items")?.let { b ->
+                for (j in 0 until b.length()) {
+                    val it = b.optJSONObject(j) ?: continue
+                    items.add(RevItem(it.optInt("row", 0), jstr(it, "branch"), it.optDouble("amount", 0.0)))
+                }
+            }
+            days.add(RevDay(jstr(o, "date"), jstr(o, "label"), o.optDouble("total", 0.0), items))
+        }
+    }
+    val best = root.optJSONObject("best")
+    return RevenueMonth(
+        month = jstr(root, "month"),
+        total = root.optDouble("total", 0.0),
+        branches = branches,
+        days = days,
+        avg = root.optDouble("avg", 0.0),
+        bestLabel = if (best == null) "" else jstr(best, "label"),
+        bestTotal = if (best == null) 0.0 else best.optDouble("total", 0.0)
+    )
+}
+
+/** 1234.5 -> "1,234.5" و 1600 -> "1,600" */
+fun moneyText(v: Double): String {
+    val neg = v < 0
+    val abs = Math.abs(v)
+    val whole = Math.floor(abs).toLong().toString()
+    val frac = abs - Math.floor(abs)
+    val sb = StringBuilder()
+    var c = 0
+    for (i in whole.length - 1 downTo 0) {
+        sb.append(whole[i])
+        c++
+        if (c % 3 == 0 && i > 0) sb.append(',')
+    }
+    var s = sb.reverse().toString()
+    if (frac > 0.0049) {
+        s += "." + String.format(java.util.Locale.US, "%.1f", frac).substring(2)
+    }
+    return (if (neg) "-" else "") + s
+}

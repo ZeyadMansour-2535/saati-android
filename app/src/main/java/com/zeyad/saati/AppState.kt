@@ -87,6 +87,15 @@ class AppState(val ctx: Context) {
 
     var archiveMonth by mutableStateOf("")
 
+    /* ---------- الإيرادات ---------- */
+    var revenue by mutableStateOf<RevenueMonth?>(null)
+    var revenueBusy by mutableStateOf(false)
+    var revenueDate by mutableStateOf("")
+    var revenueLabel by mutableStateOf("")
+    var revEdits by mutableStateOf<List<RevEdit>>(emptyList())
+    var revNote by mutableStateOf("")
+    var revBusy by mutableStateOf(false)
+
     /* ---------- مكتبة الشهور ---------- */
     var months by mutableStateOf<List<MonthEntry>>(emptyList())
     var monthsBusy by mutableStateOf(false)
@@ -209,6 +218,139 @@ class AppState(val ctx: Context) {
 
     fun fullName(): String = (firstName.trim() + " " + familyName.trim()).trim()
 
+    /* ---------- الإيرادات ---------- */
+
+    fun openRevenue() {
+        screen = "revenue"
+        refreshRevenue()
+    }
+
+    fun refreshRevenue(month: String = "") {
+        if (url.isBlank() || revenueBusy) return
+        revenueBusy = true
+        scope.launch {
+            val m = month.ifBlank { payload?.data?.month.orEmpty() }
+            val q = "action=revenue" + (if (m.isBlank()) "" else "&month=" + java.net.URLEncoder.encode(m, "UTF-8"))
+            val text = withContext(Dispatchers.IO) { Api.getJson(url, q) }
+            val o = text?.let { jo(it) }
+            if (o != null && o.optBoolean("ok", false)) revenue = parseRevenue(o)
+            revenueBusy = false
+        }
+    }
+
+    fun openRevenueDay(date: String, label: String) {
+        revenueDate = date
+        revenueLabel = label
+        revNote = ""
+        val day = revenue?.days?.firstOrNull { it.date == date }
+        revEdits = if (day == null || day.items.isEmpty()) {
+            listOf(RevEdit(0, "", ""))
+        } else {
+            day.items.map { RevEdit(it.row, it.branch, trimNum(it.amount)) }
+        }
+    }
+
+    fun addRevRow() {
+        if (revEdits.size >= 6) return
+        revEdits = revEdits + RevEdit(0, "", "")
+    }
+
+    fun removeRevRow(index: Int) {
+        if (index < 0 || index >= revEdits.size) return
+        revEdits = revEdits.filterIndexed { i, _ -> i != index }
+        if (revEdits.isEmpty()) revEdits = listOf(RevEdit(0, "", ""))
+    }
+
+    fun updateRev(index: Int, branch: String? = null, amount: String? = null) {
+        revEdits = revEdits.mapIndexed { i, e ->
+            if (i != index) e else RevEdit(
+                e.row,
+                branch ?: e.branch,
+                amount ?: e.amount
+            )
+        }
+    }
+
+    /** بيسجل الإيرادات: بيضيف الجديد، بيعدّل اللي اتغيّر، وبيمسح اللي اتشال */
+    fun saveRevenue() {
+        if (url.isBlank()) {
+            toast(L("مش مربوط بالبيانات", "Not connected to the data"))
+            return
+        }
+        if (revBusy) return
+        val date = revenueDate
+        if (date.isBlank()) return
+        val old = revenue?.days?.firstOrNull { it.date == date }?.items ?: emptyList()
+        val rowsLeft = revEdits.mapNotNull { if (it.row > 0) it.row else null }.toSet()
+        val toDelete = old.map { it.row }.filter { it !in rowsLeft }
+
+        val toAdd = ArrayList<Pair<String, Double>>()
+        val toSet = ArrayList<Triple<Int, String, Double>>()
+        for (e in revEdits) {
+            val amount = parseNum(e.amount)
+            val branch = e.branch.trim()
+            if (branch.isBlank() && (e.amount.isBlank())) continue
+            if (branch.isBlank()) {
+                revNote = L("اختار الفرع لكل مبلغ", "Pick a branch for every amount")
+                return
+            }
+            if (amount == null || amount <= 0.0) {
+                revNote = L("المبلغ لازم يكون رقم أكبر من صفر", "The amount must be a number above zero")
+                return
+            }
+            if (e.row > 0) {
+                val before = old.firstOrNull { it.row == e.row }
+                if (before == null || before.branch != branch || Math.abs(before.amount - amount) > 0.001) {
+                    toSet.add(Triple(e.row, branch, amount))
+                }
+            } else {
+                toAdd.add(branch to amount)
+            }
+        }
+        if (toAdd.isEmpty() && toSet.isEmpty() && toDelete.isEmpty()) {
+            revNote = L("مفيش تغيير", "Nothing changed")
+            return
+        }
+
+        revBusy = true
+        revNote = ""
+        scope.launch {
+            var failed = ""
+            for (row in toDelete) {
+                val o = postSync(JSONObject().put("action", "delRevenue").put("row", row))
+                if (o == null || !o.optBoolean("ok", false)) { failed = errOf(o, L("مش قادر يمسح", "Could not delete")); break }
+            }
+            if (failed.isBlank()) for (t in toSet) {
+                val o = postSync(JSONObject().put("action", "setRevenue").put("row", t.first).put("branch", t.second).put("amount", t.third))
+                if (o == null || !o.optBoolean("ok", false)) { failed = errOf(o, L("مش قادر يعدّل", "Could not update")); break }
+            }
+            if (failed.isBlank()) for (a in toAdd) {
+                val o = postSync(JSONObject().put("action", "addRevenue").put("date", date).put("branch", a.first).put("amount", a.second))
+                if (o == null || !o.optBoolean("ok", false)) { failed = errOf(o, L("مش قادر يسجل", "Could not save")); break }
+            }
+            revBusy = false
+            if (failed.isNotBlank()) {
+                revNote = failed
+                toast(failed)
+                return@launch
+            }
+            sheet = ""
+            toast(L("اتسجلت الإيرادات", "Revenue saved"))
+            refreshRevenue()
+        }
+    }
+
+    private suspend fun postSync(body: JSONObject): JSONObject? {
+        if (url.isBlank()) return null
+        val res = withContext(Dispatchers.IO) { Api.post(url, body.toString()) }
+        return res.body?.let { jo(it) }
+    }
+
+    private fun errOf(o: JSONObject?, fallback: String): String {
+        val e = o?.optString("error").orEmpty()
+        return if (e.isBlank()) fallback else e
+    }
+
     fun openMonthsLibrary() {
         sheet = "months"
         loadMonths()
@@ -317,6 +459,7 @@ class AppState(val ctx: Context) {
                 Reminders.scheduleAll(ctx, fresh.tasks)
                 Reminders.scheduleCheckout(ctx, fresh)
                 snapshotMonth(fresh.data.month, text)
+                refreshRevenue(fresh.data.month)
                 flushQueue()
             } else {
                 val c = store.cache
@@ -899,4 +1042,13 @@ fun shiftLabel(t: ShiftTarget): String {
     }
     return L("شيفت ", "Shift ") + shortDate(t.date) +
         (if (t.useY) L(" · امبارح", " · yesterday") else L(" · النهارده", " · today"))
+}
+
+/** صف في شاشة إيرادات اليوم: row = 0 يعني جديد */
+data class RevEdit(val row: Int, val branch: String, val amount: String)
+
+fun trimNum(v: Double): String {
+    val r = Math.round(v * 100.0) / 100.0
+    return if (Math.abs(r - Math.floor(r)) < 0.001) Math.floor(r).toLong().toString()
+    else r.toString()
 }
