@@ -51,6 +51,7 @@ import com.zeyad.saati.ShiftInfo
 import com.zeyad.saati.ampmText
 import com.zeyad.saati.orDash
 import com.zeyad.saati.shortDate
+import com.zeyad.saati.todayISO
 
 @Composable
 fun MainScreen(app: AppState) {
@@ -68,6 +69,7 @@ fun MainScreen(app: AppState) {
             ) {
                 EyeBtn(app)
                 GearBtn(app)
+                RevBtn { app.openRevenue() }
                 Pill(orDash(d.month))
                 RefreshBtn(app)
             }
@@ -311,6 +313,19 @@ private fun ShiftCard(app: AppState, s: ShiftInfo) {
         if (nudge.isNotBlank()) {
             Spacer(Modifier.height(10.dp))
             Text(nudge, color = pal.a1, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+        }
+
+        val revDay = app.revenue?.days?.firstOrNull { it.date == todayISO() }
+        if (revDay != null && revDay.total > 0.0) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                L("إيراد اليوم: ", "Today's revenue: ") + app.show(com.zeyad.saati.moneyText(revDay.total)) +
+                    " · " + revDay.items.joinToString(" · ") {
+                        it.branch + " " + app.show(com.zeyad.saati.moneyText(it.amount))
+                    },
+                color = pal.ink2,
+                fontSize = 11.5.sp
+            )
         }
     }
 }
