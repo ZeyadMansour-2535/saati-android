@@ -231,7 +231,7 @@ fun DoubleTag() {
 @Composable
 fun GearBtn(app: AppState) {
     val pal = LocalPal.current
-    IconBtn(onClick = { app.sheet = "settings" }) {
+    IconBtn(onClick = { app.openSheet("settings") }) {
         Icon(
             Icons.Filled.Settings,
             contentDescription = null,
@@ -288,7 +288,7 @@ fun LangBtn(app: AppState) {
 @Composable
 fun AccentBtn(app: AppState) {
     val pal = LocalPal.current
-    IconBtn(onClick = { app.sheet = "accent" }) {
+    IconBtn(onClick = { app.openSheet("accent") }) {
         Box(Modifier.size(16.dp).clip(CircleShape).background(pal.a1))
     }
 }

@@ -53,7 +53,7 @@ fun DaysScreen(app: AppState) {
     val arc = p?.archive
 
     Column(Modifier.fillMaxSize()) {
-        AppBar(title = L("سجل الأيام", "Days log"), onBack = { app.screen = "main" }, actions = {
+        AppBar(title = L("سجل الأيام", "Days log"), onBack = { app.goBack() }, actions = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically

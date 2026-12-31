@@ -103,8 +103,8 @@ fun MainScreen(app: AppState) {
             )
             Hair()
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GhostButton(L("المهام", "Tasks"), Modifier.weight(1f)) { app.screen = "tasks" }
-                PrimaryButton(L("التفاصيل", "Details"), Modifier.weight(1.35f)) { app.screen = "details" }
+                GhostButton(L("المهام", "Tasks"), Modifier.weight(1f)) { app.goScreen("tasks") }
+                PrimaryButton(L("التفاصيل", "Details"), Modifier.weight(1.35f)) { app.goScreen("details") }
             }
         }
     }
@@ -203,14 +203,14 @@ private fun MissCard(app: AppState, miss: List<MissDay>, vac: List<MissDay>) {
                     Spacer(Modifier.width(8.dp))
                     RowBtn(L("اجازة", "Vacation"), false) {
                         app.dayTarget = DayTarget(m.date, m.label, true)
-                        app.sheet = "day"
+                        app.openSheet("day")
                     }
                 }
             }
             for (v in vac) {
                 DayChip(v.label + L(" · اجازة", " · vacation"), pal.a1, pal.a1.copy(alpha = 0.38f), true) {
                     app.dayTarget = DayTarget(v.date, v.label, false)
-                    app.sheet = "day"
+                    app.openSheet("day")
                 }
             }
         }
@@ -303,7 +303,7 @@ private fun ShiftCard(app: AppState, s: ShiftInfo) {
             ) { app.openShift(null, null) }
         }
         Spacer(Modifier.height(10.dp))
-        GhostButton(L("سجل الأيام", "Days log"), Modifier.fillMaxWidth()) { app.screen = "days" }
+        GhostButton(L("سجل الأيام", "Days log"), Modifier.fillMaxWidth()) { app.goScreen("days") }
 
         val nudge = when {
             v.isOpen -> L("لسه مسجلتش انصراف شيفت ", "No check-out logged for the shift ") + shortDate(v.date)

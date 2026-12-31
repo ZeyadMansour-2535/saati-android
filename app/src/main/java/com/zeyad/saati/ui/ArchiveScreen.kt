@@ -41,7 +41,7 @@ fun ArchiveScreen(app: AppState) {
     Column(Modifier.fillMaxSize()) {
         AppBar(
             title = if (month.isBlank()) L("الأرشيف", "Archive") else month,
-            onBack = { app.screen = "main" },
+            onBack = { app.goBack() },
             actions = {
                 Pill(if (days.isEmpty()) L("فاضي", "Empty") else cnt(days.size, "يوم", "day", "days"))
             }

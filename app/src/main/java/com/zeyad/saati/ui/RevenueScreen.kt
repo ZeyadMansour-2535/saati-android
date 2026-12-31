@@ -76,7 +76,7 @@ fun RevenueScreen(app: AppState) {
     Column(Modifier.fillMaxSize()) {
         AppBar(
             title = L("الإيرادات", "Revenue"),
-            onBack = { app.screen = "main" },
+            onBack = { app.goBack() },
             actions = { Pill(orDash(month)) }
         )
         Column(
@@ -206,7 +206,7 @@ private fun RevDayRow(app: AppState, date: String, day: RevDay?) {
             .clip(RoundedCornerShape(16.dp))
             .background(pal.card)
             .border(1.dp, pal.hair, RoundedCornerShape(16.dp))
-            .clickable { app.openRevenueDay(date, label); app.sheet = "revenueDay" }
+            .clickable { app.openRevenueDay(date, label); app.openSheet("revenueDay") }
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

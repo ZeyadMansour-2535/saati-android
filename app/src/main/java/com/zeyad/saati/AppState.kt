@@ -2,6 +2,7 @@ package com.zeyad.saati
 
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
@@ -70,6 +71,53 @@ class AppState(val ctx: Context) {
         private set
     var screen by mutableStateOf("main")
     var sheet by mutableStateOf("")
+
+    /* ---------- الرجوع خطوة خطوة ---------- */
+
+    /** كل مكان اتفتح بيتسجل هنا، والرجوع بيرجع للي قبله بالظبط */
+    private val navStack = mutableStateListOf<Pair<String, String>>()
+
+    fun openSheet(name: String) {
+        if (sheet == name) return
+        navStack.add(screen to sheet)
+        sheet = name
+    }
+
+    fun closeSheet() {
+        if (sheet.isBlank()) return
+        if (navStack.isNotEmpty()) {
+            val top = navStack.removeAt(navStack.lastIndex)
+            screen = top.first
+            sheet = top.second
+        } else {
+            sheet = ""
+        }
+    }
+
+    fun goScreen(name: String) {
+        if (screen == name && sheet.isBlank()) return
+        navStack.add(screen to sheet)
+        sheet = ""
+        screen = name
+    }
+
+    /** الرجوع لخطوة واحدة: الشيت يتقفل، أو الشاشة ترجع للي فتحها */
+    fun goBack() {
+        if (navStack.isNotEmpty()) {
+            val top = navStack.removeAt(navStack.lastIndex)
+            screen = top.first
+            sheet = top.second
+        } else {
+            sheet = ""
+            screen = "main"
+        }
+    }
+
+    fun resetTo(name: String) {
+        navStack.clear()
+        sheet = ""
+        screen = name
+    }
     var toastMsg by mutableStateOf("")
         private set
     var toastId by mutableStateOf(0)
@@ -221,7 +269,7 @@ class AppState(val ctx: Context) {
     /* ---------- الإيرادات ---------- */
 
     fun openRevenue() {
-        screen = "revenue"
+        goScreen("revenue")
         refreshRevenue()
     }
 
@@ -334,7 +382,7 @@ class AppState(val ctx: Context) {
                 toast(failed)
                 return@launch
             }
-            sheet = ""
+            closeSheet()
             toast(L("اتسجلت الإيرادات", "Revenue saved"))
             refreshRevenue()
         }
@@ -352,7 +400,7 @@ class AppState(val ctx: Context) {
     }
 
     fun openMonthsLibrary() {
-        sheet = "months"
+        openSheet("months")
         loadMonths()
     }
 
@@ -379,8 +427,7 @@ class AppState(val ctx: Context) {
     fun openMonth(month: String) {
         viewMonth = month
         monthView = null
-        sheet = ""
-        screen = "month"
+        goScreen("month")
         refreshMonth()
     }
 
@@ -397,8 +444,7 @@ class AppState(val ctx: Context) {
 
     fun openArchiveMonth(m: String) {
         archiveMonth = m
-        sheet = ""
-        screen = "archive"
+        goScreen("archive")
     }
 
     fun toast(msg: String) {
@@ -437,12 +483,12 @@ class AppState(val ctx: Context) {
         store.cache = null
         payload = null
         setupErr = ""
-        screen = "setup"
+        resetTo("setup")
     }
 
     fun load() {
         if (url.isBlank()) {
-            screen = "setup"
+            resetTo("setup")
             return
         }
         loading = true
@@ -474,7 +520,7 @@ class AppState(val ctx: Context) {
                     }
                 }
                 if (payload == null) {
-                    screen = "setup"
+                    resetTo("setup")
                     val err = o?.optString("error").orEmpty()
                     setupErr = if (err.isBlank()) {
                         L(
@@ -529,7 +575,7 @@ class AppState(val ctx: Context) {
         val item = PendingTask("q" + System.currentTimeMillis().toString(), text, date, time)
         queue = queue + item
         store.queue = encodeQueue(queue)
-        sheet = ""
+        closeSheet()
         toast(L("بيتسجل...", "Saving..."))
         flushQueue()
     }
@@ -628,7 +674,7 @@ class AppState(val ctx: Context) {
         val want = dayTarget.on
         val date = dayTarget.date
         val label = dayTarget.label
-        sheet = ""
+        closeSheet()
         toast(L("بيسجل...", "Saving..."))
         val body = JSONObject()
             .put("action", "setVacation")
@@ -719,7 +765,7 @@ class AppState(val ctx: Context) {
             outM = po?.m ?: (if (miss) 0 else nowM),
             outP = if (outVal.isBlank() && miss) "ص" else outP
         )
-        sheet = "shift"
+        openSheet("shift")
     }
 
     fun saveShift(
@@ -753,7 +799,7 @@ class AppState(val ctx: Context) {
             toast(L("مفيش تغيير", "Nothing changed"))
             return
         }
-        sheet = ""
+        closeSheet()
         toast(L("بيسجل...", "Saving..."))
         val wantInText = if (wantIn) inH.toString() + ":" + pad2(inM) + ampmMark(inP) else ""
         val wantOutText = if (wantOut) outH.toString() + ":" + pad2(outM) + ampmMark(outP) else ""
@@ -819,7 +865,7 @@ class AppState(val ctx: Context) {
     fun clearDay() {
         val date = shiftTarget.date
         if (date.isBlank()) return
-        sheet = ""
+        closeSheet()
         toast(L("بيمسح...", "Deleting..."))
         val body = JSONObject()
             .put("action", "saveShift")

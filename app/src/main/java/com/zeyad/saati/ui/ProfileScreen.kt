@@ -78,7 +78,7 @@ fun ProfileScreen(app: AppState) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        AppBar(title = L("الملف الشخصي", "Profile"), onBack = { app.screen = "main" })
+        AppBar(title = L("الملف الشخصي", "Profile"), onBack = { app.goBack() })
         Column(
             modifier = Modifier
                 .weight(1f)
