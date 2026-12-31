@@ -94,9 +94,7 @@ fun ArchiveScreen(app: AppState) {
                 }
 
                 Spacer(Modifier.height(6.dp))
-                GhostButton(L("تحميل ملف الشهر (PDF)", "Download month file (PDF)"), Modifier.fillMaxWidth()) {
-                    app.downloadPdf(month)
-                }
+                PdfButtons(app, month)
                 Spacer(Modifier.height(20.dp))
             }
         }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -111,6 +113,45 @@ fun AppBar(
             actions()
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(pal.hair))
+    }
+}
+
+/** زرارين ملف الشهر: تنزيل (أساسي) ومشاركة (شفاف) — نفس الشكل في كل مكان */
+@Composable
+fun PdfButtons(app: AppState, month: String, modifier: Modifier = Modifier) {
+    val pal = LocalPal.current
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        PrimaryButton(
+            L("نزّل PDF", "Download PDF"),
+            Modifier.weight(1.35f)
+        ) { app.downloadPdf(month) }
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .height(52.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .border(1.dp, pal.hair, RoundedCornerShape(20.dp))
+                .clickable { app.sharePdf(month) },
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Filled.Share,
+                contentDescription = null,
+                tint = pal.ink,
+                modifier = Modifier.size(17.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                L("شارك PDF", "Share PDF"),
+                color = pal.ink,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
     }
 }
 

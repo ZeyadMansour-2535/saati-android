@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'feat/**' ]
   workflow_dispatch:
 
 permissions:
@@ -88,6 +88,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk out/saati.apk
 
       - name: Publish release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}

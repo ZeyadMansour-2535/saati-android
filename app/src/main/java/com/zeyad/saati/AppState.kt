@@ -632,6 +632,31 @@ class AppState(val ctx: Context) {
         }
     }
 
+    /** بيجيب ملف الشهر من السيرفر. بيرجّع (البايتس، اسم الملف) أو null. */
+    private suspend fun fetchPdf(month: String): Pair<ByteArray, String>? {
+        val q = "action=monthPdf&month=" + java.net.URLEncoder.encode(month, "UTF-8") + "&lang=" + lang
+        val text = withContext(Dispatchers.IO) { Api.getJson(url, q) }
+        val o = text?.let { jo(it) } ?: return null
+        if (!o.optBoolean("ok", false)) {
+            val err = o.optString("error").orEmpty()
+            if (err.isNotBlank()) lastError = err
+            return null
+        }
+        val b64 = o.optString("b64").orEmpty()
+        if (b64.isBlank()) return null
+        val bytes = withContext(Dispatchers.IO) {
+            try {
+                android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
+            } catch (e: Exception) {
+                null
+            }
+        } ?: return null
+        val name = o.optString("filename").orEmpty()
+            .ifBlank { "saati-" + month.replace("/", "-") + ".pdf" }
+        return bytes to name
+    }
+
+    /** تنزيل: بيحفظ في التنزيلات وبعدين بيفتحه لوحده. */
     fun downloadPdf(month: String) {
         if (month.isBlank()) {
             toast(L("مفيش بيانات", "No data yet"))
@@ -645,32 +670,72 @@ class AppState(val ctx: Context) {
         busy = "pdf"
         toast(L("بجهّز الـ PDF...", "Preparing the PDF..."))
         scope.launch {
-            val q = "action=monthPdf&month=" + java.net.URLEncoder.encode(month, "UTF-8") + "&lang=" + lang
-            val text = withContext(Dispatchers.IO) { Api.getJson(url, q) }
-            val o = text?.let { jo(it) }
-            var msg = L("مش قادر أطلع الـ PDF", "Could not build the PDF")
-            if (o != null && o.optBoolean("ok", false)) {
-                val b64 = o.optString("b64").orEmpty()
-                val name = o.optString("filename").orEmpty().ifBlank { "saati-" + month.replace("/", "-") + ".pdf" }
-                if (b64.isNotBlank()) {
-                    val bytes = withContext(Dispatchers.IO) {
-                        try {
-                            android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
-                        } catch (e: Exception) {
-                            null
-                        }
-                    }
-                    if (bytes != null) {
-                        val saved = withContext(Dispatchers.IO) { PdfSaver.save(ctx, bytes, name) }
-                        if (saved != null) msg = L("نزل الـ PDF: ", "PDF downloaded: ") + saved
-                    }
-                }
-            } else if (o != null) {
-                val err = o.optString("error").orEmpty()
-                if (err.isNotBlank()) msg = err
+            val got = fetchPdf(month)
+            if (got == null) {
+                busy = ""
+                val err = lastError
+                lastError = ""
+                toast(
+                    if (err.isNotBlank()) err
+                    else L("مش قادر أطلع الـ PDF", "Could not build the PDF")
+                )
+                return@launch
             }
+            val (bytes, name) = got
+            val saved = withContext(Dispatchers.IO) { PdfSaver.save(ctx, bytes, name) }
             busy = ""
-            toast(msg)
+            if (saved == null) {
+                toast(L("مش قادر أحفظ الـ PDF", "Could not save the PDF"))
+                return@launch
+            }
+            toast(L("نزل الـ PDF: ", "PDF downloaded: ") + saved.shown)
+            val opened = PdfShare.open(ctx, saved)
+            if (!opened) {
+                toast(
+                    L(
+                        "الملف اتحفظ في التنزيلات، ومفيش تطبيق على الموبايل يفتح PDF.",
+                        "The file is saved in Downloads, but no PDF app on the phone can open it."
+                    )
+                )
+            }
+        }
+    }
+
+    /** مشاركة: من غير تنزيل، نسخة في الكاش وبعدين قائمة المشاركة. */
+    fun sharePdf(month: String) {
+        if (month.isBlank()) {
+            toast(L("مفيش بيانات", "No data yet"))
+            return
+        }
+        if (url.isBlank()) {
+            toast(L("مش مربوط بالبيانات", "Not connected to the data"))
+            return
+        }
+        if (busy == "pdf") return
+        busy = "pdf"
+        toast(L("بجهّز الملف للمشاركة...", "Preparing the file to share..."))
+        scope.launch {
+            val got = fetchPdf(month)
+            if (got == null) {
+                busy = ""
+                val err = lastError
+                lastError = ""
+                toast(
+                    if (err.isNotBlank()) err
+                    else L("مش قادر أطلع الـ PDF", "Could not build the PDF")
+                )
+                return@launch
+            }
+            val (bytes, name) = got
+            val cached = withContext(Dispatchers.IO) { PdfShare.cache(ctx, bytes, name) }
+            busy = ""
+            if (cached == null) {
+                toast(L("مش قادر أجهّز الملف", "Could not prepare the file"))
+                return@launch
+            }
+            if (!PdfShare.share(ctx, cached)) {
+                toast(L("مفيش تطبيق للمشاركة على الموبايل", "No app on the phone can share it"))
+            }
         }
     }
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- نسخة المشاركة -->
+    <cache-path name="shared_pdf" path="pdf/" />
+    <!-- أندرويد 9 وأقدم: الملف اللي بيتحفظ في التنزيلات -->
+    <external-files-path name="downloads_pdf" path="Download/" />
+    <files-path name="files_pdf" path="." />
+</paths>

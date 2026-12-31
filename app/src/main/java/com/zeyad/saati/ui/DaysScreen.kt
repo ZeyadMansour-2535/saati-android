@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zeyad.saati.AppState
@@ -71,28 +72,48 @@ fun DaysScreen(app: AppState) {
                             L("، وبعد كده بيتشال من الصفحة.", ", then it is removed from this page.")
                     )
                     Spacer(Modifier.height(10.dp))
-                    PrimaryButton(L("نزّل PDF", "Download PDF"), Modifier.fillMaxWidth()) {
-                        app.downloadPdf(arc.month)
-                    }
+                    PdfButtons(app, arc.month)
                 }
             }
             CardBox {
                 Eyebrow(L("ملف الشهر", "Month file"), pal.a1)
                 NoteText(
                     L(
-                        "تقدر تنزّل ملف PDF بأيام الشهر اللي اتسجلت لحد دلوقتي، في أي وقت.",
-                        "Download a PDF of the days logged so far this month, any time you want."
+                        "تقدر تنزّل ملف PDF بأيام الشهر اللي اتسجلت لحد دلوقتي، في أي وقت. ولو نزّلته بيفتح لوحده بعد التنزيل.",
+                        "Download a PDF of the days logged so far this month, any time. It opens by itself once it has downloaded."
                     )
                 )
                 Spacer(Modifier.height(10.dp))
-                GhostButton(L("نزّل ملف الشهر ده", "Download this month file"), Modifier.fillMaxWidth()) {
-                    app.downloadPdf(p?.data?.month ?: "")
-                }
+                PdfButtons(app, p?.data?.month ?: "")
             }
             if (days.isEmpty()) {
                 EmptyBox(L("مفيش أيام مسجلة الشهر ده لسه.", "No days logged this month yet."))
             }
             for (d in days) DayRow(app, d)
+
+            Spacer(Modifier.height(4.dp))
+            Text(
+                L(
+                    "نزّل PDF بينزّل الملف في التنزيلات ويفتحه لوحده على طول.",
+                    "Download PDF saves the file to Downloads and opens it by itself."
+                ),
+                color = pal.ink3,
+                fontSize = 11.5.sp,
+                lineHeight = 18.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                L(
+                    "شارك PDF بيفتح قائمة مشاركة أندرويد (واتساب، تليجرام، إيميل...).",
+                    "Share PDF opens the Android share sheet (WhatsApp, Telegram, email...)."
+                ),
+                color = pal.ink3,
+                fontSize = 11.5.sp,
+                lineHeight = 18.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
