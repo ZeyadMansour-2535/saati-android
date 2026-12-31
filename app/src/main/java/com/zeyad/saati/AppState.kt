@@ -141,6 +141,7 @@ class AppState(val ctx: Context) {
     var revenueDate by mutableStateOf("")
     var revenueLabel by mutableStateOf("")
     var revEdits by mutableStateOf<List<RevEdit>>(emptyList())
+    var revDayConfirm by mutableStateOf(false)
     var revNote by mutableStateOf("")
     var revBusy by mutableStateOf(false)
 
@@ -290,6 +291,7 @@ class AppState(val ctx: Context) {
         revenueDate = date
         revenueLabel = label
         revNote = ""
+        revDayConfirm = false
         val day = revenue?.days?.firstOrNull { it.date == date }
         revEdits = if (day == null || day.items.isEmpty()) {
             listOf(RevEdit(0, "", ""))
@@ -388,6 +390,41 @@ class AppState(val ctx: Context) {
         }
     }
 
+    /** مسح كل إيراد يوم واحد: بيمسح من أخر صف لأول صف عشان أرقام الصفوف تفضل صح */
+    fun deleteRevenueDay() {
+        if (url.isBlank() || revBusy) return
+        val date = revenueDate
+        if (date.isBlank()) return
+        val rows = revenue?.days?.firstOrNull { it.date == date }?.items
+            ?.map { it.row }?.filter { it > 0 }?.sortedDescending().orEmpty()
+        if (rows.isEmpty()) {
+            toast(L("مفيش إيراد مسجل في اليوم ده", "No revenue logged for this day"))
+            return
+        }
+        revBusy = true
+        revNote = ""
+        scope.launch {
+            var failed = ""
+            for (row in rows) {
+                val o = postSync(JSONObject().put("action", "delRevenue").put("row", row))
+                if (o == null || !o.optBoolean("ok", false)) {
+                    failed = errOf(o, L("مش قادر يمسح", "Could not delete"))
+                    break
+                }
+            }
+            revBusy = false
+            if (failed.isNotBlank()) {
+                revNote = failed
+                toast(failed)
+                return@launch
+            }
+            revDayConfirm = false
+            closeSheet()
+            toast(L("اتمسح إيراد اليوم", "The day's revenue was deleted"))
+            refreshRevenue()
+        }
+    }
+
     private suspend fun postSync(body: JSONObject): JSONObject? {
         if (url.isBlank()) return null
         val res = withContext(Dispatchers.IO) { Api.post(url, body.toString()) }
@@ -473,6 +510,46 @@ class AppState(val ctx: Context) {
         store.accent = a.h.toString() + "," + a.s.toString() + "," + a.l.toString()
     }
 
+    /**
+     * شيفت امبارح بيتقرا من تاب الشهر الحالي، فأول يوم في الشهر (بعد 12 بالليل)
+     * بيدوّر على يوم 31 في تاب الشهر الجديد ومش بيلاقيه، فالحضور والانصراف بيطلعوا فاضيين.
+     * هنا بنجيب الشهر اللي فات من نفس الرابط ونكمّل بيانات امبارح منه.
+     */
+    private suspend fun fixYesterdayShift(o: JSONObject): JSONObject {
+        try {
+            val d = o.optJSONObject("data") ?: return o
+            val sh = d.optJSONObject("shift") ?: return o
+            val yDate = sh.optString("yesterday").orEmpty().trim()
+            val cur = d.optString("month").orEmpty().trim()
+            if (yDate.isBlank() || cur.isBlank() || url.isBlank()) return o
+            val ym = monthOfISO(yDate)
+            if (ym.isBlank() || ym == cur) return o
+            val q = "action=monthData&month=" + java.net.URLEncoder.encode(ym, "UTF-8")
+            val t = withContext(Dispatchers.IO) { Api.getJson(url, q) } ?: return o
+            val mv = jo(t) ?: return o
+            if (!mv.optBoolean("ok", false)) return o
+            val days = mv.optJSONArray("days") ?: return o
+            var inT = ""
+            var out = ""
+            var found = false
+            for (i in 0 until days.length()) {
+                val day = days.optJSONObject(i) ?: continue
+                if (jstr(day, "date") == yDate) {
+                    inT = jstr(day, "in")
+                    out = jstr(day, "out")
+                    found = true
+                    break
+                }
+            }
+            if (!found) return o
+            sh.put("yIn", inT)
+            sh.put("yOut", out)
+            sh.put("openYesterday", inT.isNotBlank() && out.isBlank())
+        } catch (e: Exception) {
+        }
+        return o
+    }
+
     fun saveUrl(v: String) {
         url = v.trim()
         store.url = url
@@ -494,13 +571,15 @@ class AppState(val ctx: Context) {
         loading = true
         scope.launch {
             val text = withContext(Dispatchers.IO) { Api.getJson(url, "lang=" + lang) }
-            val o = text?.let { jo(it) }
+            val first = text?.let { jo(it) }
             loading = false
-            if (o != null && o.optBoolean("ok", false)) {
+            if (first != null && first.optBoolean("ok", false)) {
+                /* أول يوم في الشهر بعد 12 بالليل: شيفت امبارح في تاب الشهر اللي فات */
+                val o = fixYesterdayShift(first)
                 val fresh = parsePayload(o)
                 payload = fresh
                 offline = false
-                store.cache = text
+                store.cache = o.toString()
                 Reminders.ensureChannel(ctx)
                 Reminders.scheduleAll(ctx, fresh.tasks)
                 Reminders.scheduleCheckout(ctx, fresh)
@@ -521,7 +600,7 @@ class AppState(val ctx: Context) {
                 }
                 if (payload == null) {
                     resetTo("setup")
-                    val err = o?.optString("error").orEmpty()
+                    val err = first?.optString("error").orEmpty()
                     setupErr = if (err.isBlank()) {
                         L(
                             "مش قادر أوصل للبيانات. اتأكد إن النت شغال وإن الرابط صح.",
@@ -1013,6 +1092,16 @@ fun minutesOf(hhmm: String): Int? {
 }
 
 fun pad2(n: Int): String = if (n < 10) "0" + n.toString() else n.toString()
+
+/** "2026-12-31" -> "12/2026" */
+fun monthOfISO(date: String): String {
+    val p = date.trim().split("-")
+    if (p.size != 3) return ""
+    val y = p[0].toIntOrNull() ?: return ""
+    val m = p[1].toIntOrNull() ?: return ""
+    if (m < 1 || m > 12) return ""
+    return m.toString() + "/" + y
+}
 
 fun todayISO(): String {
     val c = Calendar.getInstance()
