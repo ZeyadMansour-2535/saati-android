@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -177,6 +178,80 @@ fun RevenueSheet(app: AppState) {
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
+                    }
+                }
+            }
+
+            val saved = app.revenue?.days?.firstOrNull { it.date == app.revenueDate }?.items.orEmpty()
+            if (saved.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                if (!app.revDayConfirm) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(38.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .border(1.dp, pal.bad.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                            .clickable { app.revDayConfirm = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            L("مسح إيراد اليوم كله", "Delete the whole day's revenue"),
+                            color = pal.bad,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(pal.bad.copy(alpha = 0.10f))
+                            .border(1.dp, pal.bad.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                            .padding(10.dp)
+                    ) {
+                        Text(
+                            L(
+                                "هيمسح كل تسجيل اليوم ده خلاص (" + saved.size + " تسجيل). مش هينفع يترجع.",
+                                "This deletes every entry for this day (" + saved.size + "). It cannot be undone."
+                            ),
+                            color = pal.ink,
+                            fontSize = 11.5.sp,
+                            lineHeight = 17.sp
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .border(1.dp, pal.line2, RoundedCornerShape(10.dp))
+                                    .clickable { app.revDayConfirm = false },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(L("لأ خلاص", "Keep it"), color = pal.ink2, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(pal.bad)
+                                    .clickable {
+                                        if (!app.revBusy) app.deleteRevenueDay()
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    if (app.revBusy) L("بيمسح...", "Deleting...") else L("أيوه امسح", "Yes, delete"),
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
                     }
                 }
             }

@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zeyad.saati.AppState
@@ -45,6 +46,7 @@ import com.zeyad.saati.Dash
 import com.zeyad.saati.DayTarget
 import com.zeyad.saati.L
 import com.zeyad.saati.LocalPal
+import com.zeyad.saati.moneyText
 import com.zeyad.saati.MissDay
 import com.zeyad.saati.PlanInfo
 import com.zeyad.saati.ShiftInfo
@@ -69,7 +71,6 @@ fun MainScreen(app: AppState) {
             ) {
                 EyeBtn(app)
                 GearBtn(app)
-                RevBtn { app.openRevenue() }
                 Pill(orDash(d.month))
                 RefreshBtn(app)
             }
@@ -92,6 +93,7 @@ fun MainScreen(app: AppState) {
             if (d.missing.isNotEmpty() || d.vacations.isNotEmpty()) {
                 MissCard(app, d.missing, d.vacations)
             }
+            RevBar(app)
             ShiftCard(app, s)
             Text(
                 L("آخر تحديث ", "Updated ") + orDash(p?.updated) +
@@ -268,6 +270,33 @@ private fun DayChip(label: String, color: Color, border: Color, filled: Boolean,
     }
 }
 
+/** زر الإيرادات فوق مربع الحضور والانصراف، وسطر إيراد اليوم جنبه */
+@Composable
+private fun RevBar(app: AppState) {
+    val pal = LocalPal.current
+    val revDay = app.revenue?.days?.firstOrNull { it.date == todayISO() }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RevBtn { app.openRevenue() }
+        if (revDay != null && revDay.total > 0.0) {
+            Spacer(Modifier.width(8.dp))
+            Text(
+                L("إيراد اليوم ", "Today ") + app.show(moneyText(revDay.total)) + " · " +
+                    revDay.items.joinToString(" · ") {
+                        it.branch + " " + app.show(moneyText(it.amount))
+                    },
+                color = pal.ink2,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
 @Composable
 private fun ShiftCard(app: AppState, s: ShiftInfo) {
     val pal = LocalPal.current
@@ -313,19 +342,6 @@ private fun ShiftCard(app: AppState, s: ShiftInfo) {
         if (nudge.isNotBlank()) {
             Spacer(Modifier.height(10.dp))
             Text(nudge, color = pal.a1, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-        }
-
-        val revDay = app.revenue?.days?.firstOrNull { it.date == todayISO() }
-        if (revDay != null && revDay.total > 0.0) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                L("إيراد اليوم: ", "Today's revenue: ") + app.show(com.zeyad.saati.moneyText(revDay.total)) +
-                    " · " + revDay.items.joinToString(" · ") {
-                        it.branch + " " + app.show(com.zeyad.saati.moneyText(it.amount))
-                    },
-                color = pal.ink2,
-                fontSize = 11.5.sp
-            )
         }
     }
 }
