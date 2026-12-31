@@ -47,7 +47,7 @@ fun MonthScreen(app: AppState) {
     Column(Modifier.fillMaxSize()) {
         AppBar(
             title = month,
-            onBack = { app.screen = "days" },
+            onBack = { app.goScreen("days") },
             actions = {
                 Pill(if (days.isEmpty()) L("فاضي", "Empty") else cnt(days.size, "يوم", "day", "days"))
             }

@@ -126,7 +126,7 @@ fun SaatiRoot(app: AppState) {
             }
 
             BackHandler(enabled = app.sheet.isBlank() && app.screen != "main") {
-                app.screen = "main"
+                app.goBack()
             }
 
             val ctx = LocalContext.current

@@ -98,7 +98,7 @@ fun TaskSheet(app: AppState) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
-        onDismissRequest = { app.sheet = "" },
+        onDismissRequest = { app.closeSheet() },
         sheetState = sheetState,
         containerColor = pal.card,
         contentColor = pal.ink,
@@ -142,7 +142,7 @@ fun TaskSheet(app: AppState) {
                 FieldBox(L("الوقت (اختياري)", "Time (optional)"), time, Modifier.weight(1f)) { pickTime = true }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GhostButton(L("إلغاء", "Cancel"), Modifier.weight(1f)) { app.sheet = "" }
+                GhostButton(L("إلغاء", "Cancel"), Modifier.weight(1f)) { app.closeSheet() }
                 PrimaryButton(L("إضافة", "Add"), Modifier.weight(1.35f)) {
                     val t = text.trim()
                     if (t.isBlank()) {
@@ -310,7 +310,7 @@ fun ShiftSheet(app: AppState) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
-        onDismissRequest = { app.sheet = "" },
+        onDismissRequest = { app.closeSheet() },
         sheetState = sheetState,
         containerColor = pal.card,
         contentColor = pal.ink,
@@ -386,7 +386,7 @@ fun ShiftSheet(app: AppState) {
 
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GhostButton(L("إلغاء", "Cancel"), Modifier.weight(1f)) { app.sheet = "" }
+                GhostButton(L("إلغاء", "Cancel"), Modifier.weight(1f)) { app.closeSheet() }
                 PrimaryButton(L("حفظ", "Save"), Modifier.weight(1.35f)) {
                     app.saveShift(inOn, outOn, inH, inM, inP, outH, outM, outP)
                 }
@@ -558,7 +558,7 @@ fun SettingsSheet(app: AppState) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
-        onDismissRequest = { app.sheet = "" },
+        onDismissRequest = { app.closeSheet() },
         sheetState = sheetState,
         containerColor = pal.card,
         contentColor = pal.ink,
@@ -645,8 +645,7 @@ fun SettingsSheet(app: AppState) {
                 title = L("الملف الشخصي", "Profile"),
                 sub = L("اسمك وصورتك وأرشيف الشهور", "Your name, photo and the month archive")
             ) {
-                app.sheet = ""
-                app.screen = "profile"
+                app.goScreen("profile")
             }
 
             SettingsLabel(L("البيانات", "Data"))
@@ -654,12 +653,11 @@ fun SettingsSheet(app: AppState) {
                 title = L("رابط البيانات", "Data link"),
                 sub = L("غيّر رابط الاتصال بالشيت", "Change the sheet link")
             ) {
-                app.sheet = ""
-                app.screen = "setup"
+                app.resetTo("setup")
             }
 
             Spacer(Modifier.height(14.dp))
-            PrimaryButton(L("تم", "Done"), Modifier.fillMaxWidth()) { app.sheet = "" }
+            PrimaryButton(L("تم", "Done"), Modifier.fillMaxWidth()) { app.closeSheet() }
         }
     }
 }
@@ -692,7 +690,7 @@ fun ArchiveSheet(app: AppState) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
-        onDismissRequest = { app.sheet = "" },
+        onDismissRequest = { app.closeSheet() },
         sheetState = sheetState,
         containerColor = pal.card,
         contentColor = pal.ink,
@@ -737,7 +735,7 @@ fun AccentSheet(app: AppState) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
-        onDismissRequest = { app.sheet = "" },
+        onDismissRequest = { app.closeSheet() },
         sheetState = sheetState,
         containerColor = pal.card,
         contentColor = pal.ink,
@@ -800,7 +798,7 @@ fun AccentSheet(app: AppState) {
                 )
             }
             Spacer(Modifier.height(6.dp))
-            PrimaryButton(L("تم", "Done"), Modifier.fillMaxWidth()) { app.sheet = "" }
+            PrimaryButton(L("تم", "Done"), Modifier.fillMaxWidth()) { app.closeSheet() }
         }
     }
 }
@@ -828,7 +826,7 @@ fun DaySheet(app: AppState) {
     var note by remember { mutableStateOf("") }
 
     ModalBottomSheet(
-        onDismissRequest = { app.sheet = "" },
+        onDismissRequest = { app.closeSheet() },
         sheetState = sheetState,
         containerColor = pal.card,
         contentColor = pal.ink,
@@ -851,7 +849,7 @@ fun DaySheet(app: AppState) {
             )
             if (note.isNotBlank()) Text(note, color = pal.bad, fontSize = 12.5.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GhostButton(L("إلغاء", "Cancel"), Modifier.weight(1f)) { app.sheet = "" }
+                GhostButton(L("إلغاء", "Cancel"), Modifier.weight(1f)) { app.closeSheet() }
                 PrimaryButton(
                     if (t.on) L("اعتبرها اجازة", "Mark as vacation") else L("شيل الاجازة", "Remove vacation"),
                     Modifier.weight(1.35f)

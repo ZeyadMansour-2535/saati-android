@@ -36,7 +36,7 @@ fun DetailsScreen(app: AppState) {
     val pl: PlanInfo = p?.plan ?: PlanInfo()
 
     Column(Modifier.fillMaxSize()) {
-        AppBar(title = L("التفاصيل", "Details"), onBack = { app.screen = "main" }, actions = {
+        AppBar(title = L("التفاصيل", "Details"), onBack = { app.goBack() }, actions = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically

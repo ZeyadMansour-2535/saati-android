@@ -50,7 +50,7 @@ fun RevenueSheet(app: AppState) {
     for (e in edits) total += parseNum(e.amount) ?: 0.0
 
     ModalBottomSheet(
-        onDismissRequest = { app.sheet = "" },
+        onDismissRequest = { app.closeSheet() },
         sheetState = sheetState,
         containerColor = pal.card,
         contentColor = pal.ink,
@@ -199,7 +199,7 @@ fun RevenueSheet(app: AppState) {
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GhostButton(L("إلغاء", "Cancel"), Modifier.weight(1f)) { app.sheet = "" }
+                GhostButton(L("إلغاء", "Cancel"), Modifier.weight(1f)) { app.closeSheet() }
                 PrimaryButton(
                     if (app.revBusy) L("بيسجل...", "Saving...") else L("حفظ", "Save"),
                     Modifier.weight(1.35f)

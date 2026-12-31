@@ -97,7 +97,7 @@ fun MonthsSheet(app: AppState) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
-        onDismissRequest = { app.sheet = "" },
+        onDismissRequest = { app.closeSheet() },
         sheetState = sheetState,
         containerColor = pal.card,
         contentColor = pal.ink,

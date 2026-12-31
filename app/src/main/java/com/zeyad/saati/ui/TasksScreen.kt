@@ -46,13 +46,13 @@ fun TasksScreen(app: AppState) {
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            AppBar(title = L("المهام", "Tasks"), onBack = { app.screen = "main" }, actions = {
+            AppBar(title = L("المهام", "Tasks"), onBack = { app.goBack() }, actions = {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Pill(if (total > 0) cnt(total, "مهمة", "task", "tasks") else L("فاضي", "Empty"))
-                    Pill(L("المنجزة", "Done")) { app.screen = "done" }
+                    Pill(L("المنجزة", "Done")) { app.goScreen("done") }
                 }
             })
             Column(
@@ -81,7 +81,7 @@ fun TasksScreen(app: AppState) {
             }
         }
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp)) {
-            PrimaryButton(L("مهمة جديدة", "New task"), Modifier.fillMaxWidth()) { app.sheet = "task" }
+            PrimaryButton(L("مهمة جديدة", "New task"), Modifier.fillMaxWidth()) { app.openSheet("task") }
         }
     }
 }
@@ -182,7 +182,7 @@ fun DoneScreen(app: AppState) {
         .sortedByDescending { it.doneDate }
 
     Column(Modifier.fillMaxSize()) {
-        AppBar(title = L("المهام المنجزة", "Done tasks"), onBack = { app.screen = "tasks" }, actions = {
+        AppBar(title = L("المهام المنجزة", "Done tasks"), onBack = { app.goScreen("tasks") }, actions = {
             Pill(if (list.isEmpty()) L("فاضي", "Empty") else cnt(list.size, "مهمة", "task", "tasks"))
         })
         Column(
