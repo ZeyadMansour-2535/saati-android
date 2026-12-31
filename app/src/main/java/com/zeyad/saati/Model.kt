@@ -263,3 +263,70 @@ fun parsePayload(root: JSONObject): Payload {
         archive = archive
     )
 }
+
+/* ===================== مكتبة الشهور ===================== */
+
+data class MonthEntry(val month: String, val hours: String, val pay: String)
+
+data class MonthView(
+    val month: String = "",
+    val hours: String = "",
+    val pay: String = "",
+    val payNet: String = "",
+    val days: List<DayLog> = emptyList(),
+    val missing: List<MissDay> = emptyList(),
+    val vacations: List<MissDay> = emptyList()
+)
+
+private fun parseMissList(a: JSONArray?): List<MissDay> {
+    val out = ArrayList<MissDay>()
+    if (a != null) for (i in 0 until a.length()) {
+        val o = a.optJSONObject(i) ?: continue
+        out.add(MissDay(jstr(o, "date"), jstr(o, "label")))
+    }
+    return out
+}
+
+private fun parseDayList(a: JSONArray?): List<DayLog> {
+    val out = ArrayList<DayLog>()
+    if (a != null) for (i in 0 until a.length()) {
+        val o = a.optJSONObject(i) ?: continue
+        out.add(
+            DayLog(
+                date = jstr(o, "date"),
+                label = jstr(o, "label"),
+                inT = jstr(o, "in"),
+                out = jstr(o, "out"),
+                hours = jstr(o, "hours"),
+                vac = jbool(o, "vac")
+            )
+        )
+    }
+    return out
+}
+
+/** {"ok":true,"months":[{"month":"12/2026","hours":"219.2","pay":"3,371.54"}]} */
+fun parseMonths(root: JSONObject): List<MonthEntry> {
+    val out = ArrayList<MonthEntry>()
+    val a = arr(root, "months") ?: return out
+    for (i in 0 until a.length()) {
+        val o = a.optJSONObject(i) ?: continue
+        val m = jstr(o, "month")
+        if (m.isBlank()) continue
+        out.add(MonthEntry(m, jstr(o, "hours"), jstr(o, "pay")))
+    }
+    return out
+}
+
+/** {"ok":true,"month":"12/2026","hours":"...","pay":"...","days":[...],"missing":[...]} */
+fun parseMonthView(root: JSONObject): MonthView {
+    return MonthView(
+        month = jstr(root, "month"),
+        hours = jstr(root, "hours"),
+        pay = jstr(root, "pay"),
+        payNet = jstr(root, "payNet"),
+        days = parseDayList(arr(root, "days")),
+        missing = parseMissList(arr(root, "missing")),
+        vacations = parseMissList(arr(root, "vacations"))
+    )
+}

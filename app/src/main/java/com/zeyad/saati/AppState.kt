@@ -87,6 +87,13 @@ class AppState(val ctx: Context) {
 
     var archiveMonth by mutableStateOf("")
 
+    /* ---------- مكتبة الشهور ---------- */
+    var months by mutableStateOf<List<MonthEntry>>(emptyList())
+    var monthsBusy by mutableStateOf(false)
+    var viewMonth by mutableStateOf("")
+    var monthView by mutableStateOf<MonthView?>(null)
+    var monthBusy by mutableStateOf(false)
+
     var firstName by mutableStateOf(store.firstName)
     var familyName by mutableStateOf(store.familyName)
     var phone by mutableStateOf(store.phone)
@@ -201,6 +208,50 @@ class AppState(val ctx: Context) {
     }
 
     fun fullName(): String = (firstName.trim() + " " + familyName.trim()).trim()
+
+    fun openMonthsLibrary() {
+        sheet = "months"
+        loadMonths()
+    }
+
+    fun loadMonths() {
+        if (url.isBlank() || monthsBusy) return
+        monthsBusy = true
+        scope.launch {
+            val text = withContext(Dispatchers.IO) { Api.getJson(url, "action=months") }
+            val o = text?.let { jo(it) }
+            if (o != null && o.optBoolean("ok", false)) months = parseMonths(o)
+            monthsBusy = false
+        }
+    }
+
+    private suspend fun fetchMonthView(month: String): MonthView? {
+        if (url.isBlank() || month.isBlank()) return null
+        val q = "action=monthData&month=" + java.net.URLEncoder.encode(month, "UTF-8")
+        val text = withContext(Dispatchers.IO) { Api.getJson(url, q) }
+        val o = text?.let { jo(it) } ?: return null
+        if (!o.optBoolean("ok", false)) return null
+        return parseMonthView(o)
+    }
+
+    fun openMonth(month: String) {
+        viewMonth = month
+        monthView = null
+        sheet = ""
+        screen = "month"
+        refreshMonth()
+    }
+
+    fun refreshMonth() {
+        val m = viewMonth
+        if (m.isBlank() || monthBusy) return
+        monthBusy = true
+        scope.launch {
+            val mv = fetchMonthView(m)
+            if (mv != null) monthView = mv
+            monthBusy = false
+        }
+    }
 
     fun openArchiveMonth(m: String) {
         archiveMonth = m
@@ -468,6 +519,7 @@ class AppState(val ctx: Context) {
         if (editing) {
             date = editDate ?: todayISO()
             val d = payload?.data?.days?.firstOrNull { it.date == date }
+                ?: monthView?.days?.firstOrNull { it.date == date }
             if (d != null) {
                 inVal = d.inT
                 outVal = d.out
@@ -571,12 +623,22 @@ class AppState(val ctx: Context) {
                     var landed = false
                     var lastIn = ""
                     var lastOut = ""
+                    val targetMonth = monthOfDate(t.date)
+                    val inCurrent = targetMonth.isNotBlank() && targetMonth == payload?.data?.month
                     for (attempt in 0 until 7) {
                         delay(if (attempt == 0) 900L else 1300L)
-                        val p2 = fetchNow() ?: continue
-                        val sh = p2.data.shift
-                        lastIn = if (t.useY) sh.yIn else sh.inT
-                        lastOut = if (t.useY) sh.yOut else sh.out
+                        if (inCurrent) {
+                            val p2 = fetchNow() ?: continue
+                            val sh = p2.data.shift
+                            lastIn = if (t.useY) sh.yIn else sh.inT
+                            lastOut = if (t.useY) sh.yOut else sh.out
+                        } else {
+                            val mv = fetchMonthView(targetMonth) ?: continue
+                            monthView = mv
+                            val row = mv.days.firstOrNull { it.date == t.date }
+                            lastIn = row?.inT ?: ""
+                            lastOut = row?.out ?: ""
+                        }
                         val okIn = !wantIn || sameText("in", lastIn, wantInText)
                         val okOut = !wantOut || sameText("out", lastOut, wantOutText)
                         if (okIn && okOut) {
@@ -584,6 +646,7 @@ class AppState(val ctx: Context) {
                             break
                         }
                     }
+                    if (landed && !inCurrent) refreshMonth()
                     if (landed) {
                         toast(
                             when {
@@ -625,6 +688,7 @@ class AppState(val ctx: Context) {
                 toast(L("محتاج نت عشان يتمسح", "Needs internet to delete"))
             } else if (o.optBoolean("ok", false)) {
                 toast(L("اتمسح من السجل", "Removed from the log"))
+                if (monthOfDate(date) == viewMonth) refreshMonth()
             } else {
                 val err = o.optString("error").orEmpty()
                 toast(if (err.isBlank()) L("مش قادر أتأكد — افتح الشيت وشوف", "Could not confirm — open the sheet and check") else err)
@@ -742,6 +806,14 @@ class AppState(val ctx: Context) {
 
 /** اليوم ما بيقفلش 12 بالليل — الشيفت بيفضل مفتوح لحد 2 الصبح */
 fun useYesterdayShift(hour24: Int): Boolean = hour24 in 0..1
+
+/** "2026-12-24" -> "12/2026" */
+fun monthOfDate(date: String): String {
+    val m = Regex("""^(\d{4})-(\d{2})-(\d{2})$""").find(date.trim()) ?: return ""
+    val y = m.groupValues[1]
+    val mo = m.groupValues[2].toIntOrNull() ?: return ""
+    return mo.toString() + "/" + y
+}
 
 /** "HH:MM" -> دقايق من أول اليوم */
 fun minutesOf(hhmm: String): Int? {

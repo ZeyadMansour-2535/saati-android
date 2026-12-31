@@ -39,6 +39,8 @@ import com.zeyad.saati.ui.DetailsScreen
 import com.zeyad.saati.ui.DoneScreen
 import com.zeyad.saati.ui.MainScreen
 import com.zeyad.saati.ui.ArchiveScreen
+import com.zeyad.saati.ui.MonthScreen
+import com.zeyad.saati.ui.MonthsSheet
 import com.zeyad.saati.ui.ProfileScreen
 import com.zeyad.saati.ui.ArchiveSheet
 import com.zeyad.saati.ui.SettingsSheet
@@ -101,6 +103,7 @@ fun SaatiRoot(app: AppState) {
                             "setup" -> SetupScreen(app)
                             "archive" -> ArchiveScreen(app)
                             "profile" -> ProfileScreen(app)
+                            "month" -> MonthScreen(app)
                             else -> MainScreen(app)
                         }
                     }
@@ -114,6 +117,7 @@ fun SaatiRoot(app: AppState) {
                 "accent" -> AccentSheet(app)
                 "settings" -> SettingsSheet(app)
                 "archive" -> ArchiveSheet(app)
+                "months" -> MonthsSheet(app)
                 "day" -> DaySheet(app)
             }
 
