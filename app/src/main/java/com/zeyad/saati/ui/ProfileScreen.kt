@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -41,6 +42,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zeyad.saati.AppState
@@ -58,6 +60,7 @@ fun ProfileScreen(app: AppState) {
     var ph by remember { mutableStateOf(app.phone) }
     var showPh by remember { mutableStateOf(app.showPhone) }
     var avatarPath by remember { mutableStateOf(app.avatar) }
+    var openField by remember { mutableStateOf("") }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
@@ -77,69 +80,134 @@ fun ProfileScreen(app: AppState) {
         }
     }
 
+    fun save() {
+        app.saveProfile(fn, ln, ph, showPh)
+        app.toast(L("اتحفظ", "Saved"))
+    }
+
     Column(Modifier.fillMaxSize()) {
-        AppBar(title = L("الملف الشخصي", "Profile"), onBack = { app.goBack() })
+        AppBar(
+            title = L("الملف الشخصي", "Profile"),
+            onBack = { app.goBack() },
+            actions = {
+                Text(
+                    L("حفظ", "Save"),
+                    color = pal.a1,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable { save() }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                )
+            }
+        )
         Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 16.dp)
+                .padding(top = 4.dp, bottom = 24.dp)
         ) {
-            // الصورة
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Avatar(app, avatarPath, 72)
-                Spacer(Modifier.width(14.dp))
-                Column {
+            // الهيدر: الصورة والاسم
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box {
+                    Avatar(app, avatarPath, 62)
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(pal.toastBg)
+                            .border(1.dp, pal.line2, CircleShape)
+                            .clickable {
+                                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        KindIcon("palette", pal.ink2)
+                    }
+                }
+                Spacer(Modifier.width(13.dp))
+                Column(Modifier.weight(1f)) {
                     Text(
                         app.fullName().ifBlank { L("من غير اسم", "No name") },
                         color = pal.ink,
-                        fontSize = 18.sp,
+                        fontSize = 19.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
                     if (app.showPhone && app.phone.isNotBlank()) {
-                        Text(app.phone, color = pal.ink3, fontSize = 13.sp)
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(pal.soft)
-                            .border(1.dp, pal.hair, RoundedCornerShape(999.dp))
-                            .clickable {
-                                picker.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                )
-                            }
-                            .padding(horizontal = 14.dp, vertical = 7.dp)
-                    ) {
-                        Text(
-                            L("اختار صورة", "Choose a photo"),
-                            color = pal.ink2,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Text(app.phone, color = pal.ink3, fontSize = 12.sp)
                     }
                 }
+                Text(
+                    L("تعديل", "Edit"),
+                    color = pal.a1,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable { openField = if (openField == "fn") "" else "fn" }
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                )
             }
 
-            CardBox {
-                FieldLabel(L("الاسم الأول", "First name"))
-                ProfField(fn, { fn = it })
-                Spacer(Modifier.height(10.dp))
-                FieldLabel(L("اسم العائلة", "Family name"))
-                ProfField(ln, { ln = it })
-                Spacer(Modifier.height(10.dp))
-                FieldLabel(L("رقم الموبايل (اختياري)", "Phone (optional)"))
-                ProfField(ph, { ph = it })
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            SettingsLabel(L("بياناتك", "Your details"))
+            GroupCard {
+                ListRow(
+                    icon = { IconTile("person", pal.a1, pal.aSoftBg) },
+                    title = L("الاسم الأول", "First name"),
+                    value = fn.ifBlank { L("مش متسجل", "Not set") },
+                    opened = openField == "fn"
+                ) { openField = if (openField == "fn") "" else "fn" }
+                if (openField == "fn") {
+                    ProfField(fn, { fn = it }, Modifier.padding(start = 45.dp, end = 3.dp, bottom = 10.dp))
+                }
+                RowDivider()
+                ListRow(
+                    icon = { IconTile("person", pal.a1, pal.aSoftBg) },
+                    title = L("اسم العائلة", "Family name"),
+                    value = ln.ifBlank { L("مش متسجل", "Not set") },
+                    opened = openField == "ln"
+                ) { openField = if (openField == "ln") "" else "ln" }
+                if (openField == "ln") {
+                    ProfField(ln, { ln = it }, Modifier.padding(start = 45.dp, end = 3.dp, bottom = 10.dp))
+                }
+                RowDivider()
+                ListRow(
+                    icon = { IconTile("phone", pal.a1, pal.aSoftBg) },
+                    title = L("رقم الموبايل", "Phone"),
+                    sub = L("اختياري", "Optional"),
+                    value = ph.ifBlank { "—" },
+                    opened = openField == "ph"
+                ) { openField = if (openField == "ph") "" else "ph" }
+                if (openField == "ph") {
+                    ProfField(
+                        ph,
+                        { ph = it },
+                        Modifier.padding(start = 45.dp, end = 3.dp, bottom = 10.dp),
+                        KeyboardType.Phone
+                    )
+                }
+                RowDivider()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 3.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Column(Modifier.weight(1f)) {
                         Text(
                             L("إظهار الرقم في الملف", "Show the number on the profile"),
-                            color = pal.ink2,
-                            fontSize = 13.sp
+                            color = pal.ink,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                     Switch(
@@ -149,24 +217,41 @@ fun ProfileScreen(app: AppState) {
                             checkedThumbColor = pal.btnInk,
                             checkedTrackColor = pal.a1,
                             uncheckedThumbColor = pal.ink3,
-                            uncheckedTrackColor = pal.soft
+                            uncheckedTrackColor = pal.track
                         )
                     )
                 }
-                Spacer(Modifier.height(10.dp))
-                PrimaryButton(L("حفظ", "Save"), Modifier.fillMaxWidth()) {
-                    app.saveProfile(fn, ln, ph, showPh)
-                    app.toast(L("اتحفظ", "Saved"))
+            }
+
+            SettingsLabel(L("الصورة الشخصية", "Profile photo"))
+            GroupCard {
+                ListRow(
+                    icon = { Avatar(app, avatarPath, 34) },
+                    title = if (avatarPath.isBlank()) L("حط صورتك", "Add your photo") else L("صورة شخصية", "Photo set"),
+                    sub = if (avatarPath.isBlank()) {
+                        L("بتظهر مكان الحروف الأول", "Shown instead of your initials")
+                    } else {
+                        L("تقدر تغيّرها أو تشيلها", "You can change or remove it")
+                    },
+                    value = L("تغيير", "Change")
+                ) {
+                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+                if (avatarPath.isNotBlank()) {
+                    RowDivider()
+                    ListRow(
+                        icon = { IconTile("trash", pal.bad, pal.soft) },
+                        title = L("شيل الصورة", "Remove photo"),
+                        chevron = false
+                    ) {
+                        app.clearAvatar()
+                        avatarPath = ""
+                        app.toast(L("الصورة اتشالت", "Photo removed"))
+                    }
                 }
             }
 
-            // الأرشيف جوه الملف
-            Text(
-                L("الأرشيف", "Archive"),
-                color = pal.ink3,
-                fontSize = 12.sp,
-                letterSpacing = 0.8.sp
-            )
+            SettingsLabel(L("الأرشيف", "Archive"))
             val months = app.archivedMonths()
             if (months.isEmpty()) {
                 NoteText(
@@ -176,24 +261,25 @@ fun ProfileScreen(app: AppState) {
                     )
                 )
             } else {
-                for (m in months) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(pal.card)
-                            .border(1.dp, pal.hair, RoundedCornerShape(16.dp))
-                            .clickable { app.openArchiveMonth(m) }
-                            .padding(horizontal = 14.dp, vertical = 13.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(m, color = pal.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.weight(1f))
-                        Text(L("افتح السجل ›", "Open the log ›"), color = pal.ink3, fontSize = 12.sp)
+                GroupCard {
+                    months.forEachIndexed { i, m ->
+                        if (i > 0) RowDivider()
+                        val hrs = app.archivedHours(m)
+                        ListRow(
+                            icon = { IconTile("list", pal.ink3, pal.soft) },
+                            title = m,
+                            value = if (hrs.isBlank()) "" else app.show(hrs) + " " + L("ساعة", "hours")
+                        ) { app.openArchiveMonth(m) }
                     }
                 }
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(10.dp))
+            NoteText(
+                L(
+                    "الصورة والاسم بيتحفظوا على موبايلك بس.",
+                    "Your photo and name are saved on your phone only."
+                )
+            )
         }
     }
 }
@@ -208,11 +294,12 @@ fun Avatar(app: AppState, path: String, size: Int) {
             null
         }
     }
+    val initials = (app.firstName.trim().take(1) + app.familyName.trim().take(1)).ifBlank { "؟" }
     Box(
         modifier = Modifier
             .size(size.dp)
             .clip(CircleShape)
-            .background(pal.soft)
+            .background(if (bmp == null) pal.aSoftBg else pal.soft)
             .border(1.dp, pal.hair, CircleShape),
         contentAlignment = Alignment.Center
     ) {
@@ -225,9 +312,9 @@ fun Avatar(app: AppState, path: String, size: Int) {
             )
         } else {
             Text(
-                app.firstName.trim().take(1),
+                initials,
                 color = pal.a1,
-                fontSize = (size / 2.4).sp,
+                fontSize = (size / 2.9).sp,
                 fontWeight = FontWeight.ExtraBold
             )
         }
@@ -235,21 +322,27 @@ fun Avatar(app: AppState, path: String, size: Int) {
 }
 
 @Composable
-private fun ProfField(value: String, onChange: (String) -> Unit) {
+private fun ProfField(
+    value: String,
+    onChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    keyboard: KeyboardType = KeyboardType.Text
+) {
     val pal = LocalPal.current
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         singleLine = true,
         textStyle = TextStyle(color = pal.ink, fontSize = 15.sp),
-        shape = RoundedCornerShape(14.dp),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+        shape = RoundedCornerShape(13.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = pal.a1,
-            unfocusedBorderColor = pal.hair,
+            unfocusedBorderColor = pal.line2,
             cursorColor = pal.a1,
             focusedContainerColor = pal.soft,
             unfocusedContainerColor = pal.soft
         ),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     )
 }

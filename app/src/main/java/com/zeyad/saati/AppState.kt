@@ -258,6 +258,26 @@ class AppState(val ctx: Context) {
         store.avatar = path
     }
 
+    fun clearAvatar() {
+        val old = avatar
+        avatar = ""
+        store.avatar = ""
+        if (old.isNotBlank()) {
+            try {
+                java.io.File(old).delete()
+            } catch (e: Exception) {
+            }
+        }
+    }
+
+    /** ساعات شهر مؤرشف من النسخة المحفوظة على الموبايل */
+    fun archivedHours(month: String): String {
+        val t = loadMonths(store.months)[month] ?: return ""
+        val o = jo(t) ?: return ""
+        val d = o.optJSONObject("data") ?: return ""
+        return d.optString("hours").orEmpty()
+    }
+
     /** تحية صغيرة في البار، باسمه الأول بس */
     fun greeting(): String {
         val n = firstName.trim()
