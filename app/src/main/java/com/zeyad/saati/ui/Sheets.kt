@@ -539,6 +539,26 @@ fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
+fun SettingsRow(title: String, sub: String, onClick: () -> Unit) {
+    val pal = LocalPal.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(pal.soft)
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = pal.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            if (sub.isNotBlank()) Text(sub, color = pal.ink3, fontSize = 12.sp)
+        }
+        Text("›", color = pal.ink3, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
 fun SettingsLabel(text: String) {
     val pal = LocalPal.current
     Text(
