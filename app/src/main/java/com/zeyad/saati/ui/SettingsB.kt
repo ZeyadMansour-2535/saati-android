@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -78,6 +79,17 @@ fun KindIcon(kind: String, tint: Color) {
                 drawCircle(tint, radius = w * 0.06f, center = Offset(w * 0.60f, h * 0.32f))
                 drawCircle(tint, radius = w * 0.06f, center = Offset(w * 0.62f, h * 0.62f))
             }
+            "list" -> {
+                drawLine(tint, Offset(w * 0.14f, h * 0.30f), Offset(w * 0.86f, h * 0.30f), strokeWidth = sw, cap = StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.14f, h * 0.50f), Offset(w * 0.86f, h * 0.50f), strokeWidth = sw, cap = StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.14f, h * 0.70f), Offset(w * 0.60f, h * 0.70f), strokeWidth = sw, cap = StrokeCap.Round)
+            }
+            "trash" -> {
+                drawLine(tint, Offset(w * 0.18f, h * 0.28f), Offset(w * 0.82f, h * 0.28f), strokeWidth = sw, cap = StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.40f, h * 0.28f), Offset(w * 0.44f, h * 0.18f), strokeWidth = sw * 0.9f, cap = StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.60f, h * 0.28f), Offset(w * 0.56f, h * 0.18f), strokeWidth = sw * 0.9f, cap = StrokeCap.Round)
+                drawRect(tint, topLeft = Offset(w * 0.26f, h * 0.36f), size = androidx.compose.ui.geometry.Size(w * 0.48f, h * 0.44f), style = Stroke(sw))
+            }
             "link" -> {
                 drawLine(tint, Offset(w * 0.30f, h * 0.70f), Offset(w * 0.70f, h * 0.30f), strokeWidth = sw, cap = StrokeCap.Round)
                 drawCircle(tint, radius = w * 0.17f, center = Offset(w * 0.30f, h * 0.70f), style = Stroke(sw))
@@ -99,6 +111,7 @@ fun IconTile(kind: String, tint: Color, bg: Color) {
         when (kind) {
             "person" -> Icon(Icons.Filled.Person, null, tint = tint, modifier = Modifier.size(17.dp))
             "refresh" -> Icon(Icons.Filled.Refresh, null, tint = tint, modifier = Modifier.size(16.dp))
+            "phone" -> Icon(Icons.Filled.Phone, null, tint = tint, modifier = Modifier.size(15.dp))
             else -> KindIcon(kind, tint)
         }
     }

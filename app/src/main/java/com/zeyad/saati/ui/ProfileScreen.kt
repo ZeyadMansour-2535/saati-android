@@ -181,7 +181,7 @@ fun ProfileScreen(app: AppState) {
                 }
                 RowDivider()
                 ListRow(
-                    icon = { IconTile("refresh", pal.a1, pal.aSoftBg) },
+                    icon = { IconTile("phone", pal.a1, pal.aSoftBg) },
                     title = L("رقم الموبايل", "Phone"),
                     sub = L("اختياري", "Optional"),
                     value = ph.ifBlank { "—" },
@@ -240,7 +240,7 @@ fun ProfileScreen(app: AppState) {
                 if (avatarPath.isNotBlank()) {
                     RowDivider()
                     ListRow(
-                        icon = { IconTile("refresh", pal.bad, pal.soft) },
+                        icon = { IconTile("trash", pal.bad, pal.soft) },
                         title = L("شيل الصورة", "Remove photo"),
                         chevron = false
                     ) {
@@ -266,7 +266,7 @@ fun ProfileScreen(app: AppState) {
                         if (i > 0) RowDivider()
                         val hrs = app.archivedHours(m)
                         ListRow(
-                            icon = { IconTile("refresh", pal.ink3, pal.soft) },
+                            icon = { IconTile("list", pal.ink3, pal.soft) },
                             title = m,
                             value = if (hrs.isBlank()) "" else app.show(hrs) + " " + L("ساعة", "hours")
                         ) { app.openArchiveMonth(m) }
