@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import com.zeyad.saati.ui.AccentSheet
+import com.zeyad.saati.ui.BottomNav
 import com.zeyad.saati.ui.DaySheet
 import com.zeyad.saati.ui.DaysScreen
 import com.zeyad.saati.ui.DetailsScreen
@@ -96,6 +97,7 @@ fun SaatiRoot(app: AppState) {
                             translationY = (1f - enter) * 26f
                         }
                 ) {
+                    Box(Modifier.weight(1f)) {
                     Crossfade(targetState = app.screen, animationSpec = tween(240)) { screen ->
                         when (screen) {
                             "details" -> DetailsScreen(app)
@@ -109,6 +111,10 @@ fun SaatiRoot(app: AppState) {
                             "revenue" -> RevenueScreen(app)
                             else -> MainScreen(app)
                         }
+                    }
+                    }
+                    if (app.sheet.isBlank() && app.screen in setOf("main", "month", "revenue", "profile")) {
+                        BottomNav(app)
                     }
                 }
                 ToastHost(app)

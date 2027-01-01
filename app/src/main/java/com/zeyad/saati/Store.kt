@@ -58,13 +58,15 @@ class Store(ctx: Context) {
 }
 
 fun parseAccent(raw: String): Accent {
-    if (raw.isBlank()) return Accent()
+    if (raw.isBlank()) return NEUTRAL
     return try {
         val parts = raw.split(",")
-        if (parts.size < 3) return Accent()
-        Accent(parts[0].toFloat(), parts[1].toFloat(), parts[2].toFloat())
+        if (parts.size < 3) return NEUTRAL
+        val a = Accent(parts[0].toFloat(), parts[1].toFloat(), parts[2].toFloat())
+        /* الأزرق القديم كان الافتراضي مش اختيار — بنحوّله للمحايد مرة واحدة */
+        if (Math.abs(a.h - 217f) < 0.5f && Math.abs(a.s - 92f) < 0.5f && Math.abs(a.l - 60f) < 0.5f) NEUTRAL else a
     } catch (e: Exception) {
-        Accent()
+        NEUTRAL
     }
 }
 
