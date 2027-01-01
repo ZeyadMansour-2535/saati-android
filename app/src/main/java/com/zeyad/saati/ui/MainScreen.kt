@@ -133,6 +133,43 @@ fun MainScreen(app: AppState) {
 
             ShiftCard(app, s)
 
+            val arc = p?.archive
+            if (arc != null && arc.month.isNotBlank()) {
+                GlassCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                L("الشهر اللي فات لسه مفتوح", "Last month is still open"),
+                                color = pal.a1,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                arc.month + L(" — تعدّل لحد ", " — editable until ") + shortDate(arc.until),
+                                color = pal.ink2,
+                                fontSize = 11.5.sp
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(pal.soft)
+                                .border(1.dp, pal.hair, RoundedCornerShape(999.dp))
+                                .clickable { app.openArchiveMonth(arc.month) }
+                                .padding(horizontal = 12.dp, vertical = 7.dp)
+                        ) {
+                            Text(
+                                L("افتح", "Open"),
+                                color = pal.a1,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                    }
+                }
+            }
+
             if (d.missing.isNotEmpty() || d.vacations.isNotEmpty()) {
                 MissCard(app, d.missing, d.vacations)
             }

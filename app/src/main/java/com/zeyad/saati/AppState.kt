@@ -515,9 +515,16 @@ class AppState(val ctx: Context) {
         }
     }
 
+    /**
+     * شهر من الأرشيف بيفتح بالبيانات الحية من الشيت (monthData) مش من لقطة قديمة،
+     * عشان الأرقام تبقى مطابقة للي في الورقة.
+     */
     fun openArchiveMonth(m: String) {
         archiveMonth = m
-        goScreen("archive")
+        viewMonth = m
+        monthView = null
+        goScreen("month")
+        refreshMonth()
     }
 
     fun toast(msg: String) {
