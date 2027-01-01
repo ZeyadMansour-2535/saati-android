@@ -162,6 +162,10 @@ fun MainScreen(app: AppState) {
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GhostButton(L("سجل الأيام", "Days log"), Modifier.weight(1f)) { app.goScreen("days") }
+                GhostButton(L("مكتبة الشهور", "Months"), Modifier.weight(1f)) { app.openMonthsLibrary() }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 GhostButton(L("المهام", "Tasks"), Modifier.weight(1f)) { app.goScreen("tasks") }
                 PrimaryButton(L("التفاصيل", "Details"), Modifier.weight(1.35f)) { app.goScreen("details") }
             }

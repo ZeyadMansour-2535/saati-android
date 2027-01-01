@@ -49,7 +49,13 @@ fun MonthScreen(app: AppState) {
             title = month,
             onBack = { app.goScreen("days") },
             actions = {
-                Pill(if (days.isEmpty()) L("فاضي", "Empty") else cnt(days.size, "يوم", "day", "days"))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LibBtn { app.openMonthsLibrary() }
+                    Pill(if (days.isEmpty()) L("فاضي", "Empty") else cnt(days.size, "يوم", "day", "days"))
+                }
             }
         )
         Column(
