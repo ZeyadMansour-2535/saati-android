@@ -55,7 +55,6 @@ fun MonthScreen(app: AppState) {
                 ) {
                     Pill(L("سجل الأيام", "Days log")) { app.goScreen("days") }
                     LibBtn { app.openMonthsLibrary() }
-                    Pill(if (days.isEmpty()) L("فاضي", "Empty") else cnt(days.size, "يوم", "day", "days"))
                 }
             }
         )
