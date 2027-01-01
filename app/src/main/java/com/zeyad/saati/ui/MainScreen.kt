@@ -93,7 +93,6 @@ fun MainScreen(app: AppState) {
             if (d.missing.isNotEmpty() || d.vacations.isNotEmpty()) {
                 MissCard(app, d.missing, d.vacations)
             }
-            RevBar(app)
             ShiftCard(app, s)
             Text(
                 L("آخر تحديث ", "Updated ") + orDash(p?.updated) +
@@ -270,33 +269,6 @@ private fun DayChip(label: String, color: Color, border: Color, filled: Boolean,
     }
 }
 
-/** زر الإيرادات فوق مربع الحضور والانصراف، وسطر إيراد اليوم جنبه */
-@Composable
-private fun RevBar(app: AppState) {
-    val pal = LocalPal.current
-    val revDay = app.revenue?.days?.firstOrNull { it.date == todayISO() }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        RevBtn { app.openRevenue() }
-        if (revDay != null && revDay.total > 0.0) {
-            Spacer(Modifier.width(8.dp))
-            Text(
-                L("إيراد اليوم ", "Today ") + app.show(moneyText(revDay.total)) + " · " +
-                    revDay.items.joinToString(" · ") {
-                        it.branch + " " + app.show(moneyText(it.amount))
-                    },
-                color = pal.ink2,
-                fontSize = 11.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
 @Composable
 private fun ShiftCard(app: AppState, s: ShiftInfo) {
     val pal = LocalPal.current
@@ -312,9 +284,25 @@ private fun ShiftCard(app: AppState, s: ShiftInfo) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Eyebrow(head, pal.a1)
             if (app.isShiftDouble(v)) {
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(6.dp))
                 DoubleTag()
             }
+            Spacer(Modifier.weight(1f))
+            RevBtn { app.openRevenue() }
+        }
+        val revDay = app.revenue?.days?.firstOrNull { it.date == todayISO() }
+        if (revDay != null && revDay.total > 0.0) {
+            Spacer(Modifier.height(7.dp))
+            Text(
+                L("إيراد اليوم ", "Today ") + app.show(moneyText(revDay.total)) + " · " +
+                    revDay.items.joinToString(" · ") {
+                        it.branch + " " + app.show(moneyText(it.amount))
+                    },
+                color = pal.ink2,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Slot(L("حضور", "Check-in"), ampmText(inVal), Modifier.weight(1f))
