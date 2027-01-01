@@ -517,7 +517,7 @@ private fun AmpBtn(label: String, on: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
+fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val pal = LocalPal.current
     Box(
         modifier = Modifier
@@ -539,7 +539,7 @@ private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SettingsLabel(text: String) {
+fun SettingsLabel(text: String) {
     val pal = LocalPal.current
     Text(
         text,
@@ -548,138 +548,6 @@ private fun SettingsLabel(text: String) {
         letterSpacing = 0.8.sp,
         modifier = Modifier.padding(top = 12.dp, bottom = 6.dp)
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SettingsSheet(app: AppState) {
-    val pal = LocalPal.current
-    var hue by remember { mutableStateOf(app.accent.h) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
-        onDismissRequest = { app.closeSheet() },
-        sheetState = sheetState,
-        containerColor = pal.card,
-        contentColor = pal.ink,
-        dragHandle = { SheetGrab() }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp)
-                .padding(bottom = 24.dp)
-        ) {
-            Text(L("الإعدادات", "Settings"), color = pal.ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-
-            SettingsLabel(L("المظهر", "Theme"))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChoiceChip(L("غامق", "Dark"), app.theme == "dark") {
-                    if (app.theme != "dark") app.toggleTheme()
-                }
-                ChoiceChip(L("فاتح", "Light"), app.theme == "light") {
-                    if (app.theme != "light") app.toggleTheme()
-                }
-            }
-
-            SettingsLabel(L("اللغة", "Language"))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChoiceChip(L("عربي", "Arabic"), app.lang == "ar") {
-                    if (app.lang != "ar") app.toggleLang()
-                }
-                ChoiceChip(L("English", "English"), app.lang == "en") {
-                    if (app.lang != "en") app.toggleLang()
-                }
-            }
-
-            SettingsLabel(L("لون التطبيق", "App colour"))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                for (a in PRESETS.take(4)) Swatch(app, a, pal.light)
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                for (a in PRESETS.drop(4)) Swatch(app, a, pal.light)
-            }
-            Spacer(Modifier.height(12.dp))
-            Box(Modifier.fillMaxWidth()) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(14.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(
-                                    Color(0xFFFF3B30),
-                                    Color(0xFFFFD60A),
-                                    Color(0xFF34C759),
-                                    Color(0xFF32ADE6),
-                                    Color(0xFF0A84FF),
-                                    Color(0xFFBF5AF2),
-                                    Color(0xFFFF3B30)
-                                )
-                            )
-                        )
-                )
-                Slider(
-                    value = hue,
-                    onValueChange = {
-                        hue = it
-                        app.applyAccent(Accent(it, 84f, 60f))
-                    },
-                    valueRange = 0f..360f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = pal.a1,
-                        activeTrackColor = Color.Transparent,
-                        inactiveTrackColor = Color.Transparent,
-                        activeTickColor = Color.Transparent,
-                        inactiveTickColor = Color.Transparent
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            SettingsLabel(L("حسابك", "Your account"))
-            SettingsRow(
-                title = L("الملف الشخصي", "Profile"),
-                sub = L("اسمك وصورتك وأرشيف الشهور", "Your name, photo and the month archive")
-            ) {
-                app.goScreen("profile")
-            }
-
-            SettingsLabel(L("البيانات", "Data"))
-            SettingsRow(
-                title = L("رابط البيانات", "Data link"),
-                sub = L("غيّر رابط الاتصال بالشيت", "Change the sheet link")
-            ) {
-                app.resetTo("setup")
-            }
-
-            Spacer(Modifier.height(14.dp))
-            PrimaryButton(L("تم", "Done"), Modifier.fillMaxWidth()) { app.closeSheet() }
-        }
-    }
-}
-
-@Composable
-private fun SettingsRow(title: String, sub: String, onClick: () -> Unit) {
-    val pal = LocalPal.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(pal.soft)
-            .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, color = pal.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Text(sub, color = pal.ink3, fontSize = 12.sp)
-        }
-        Text("›", color = pal.ink3, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -804,7 +672,7 @@ fun AccentSheet(app: AppState) {
 }
 
 @Composable
-private fun Swatch(app: AppState, a: Accent, light: Boolean) {
+fun Swatch(app: AppState, a: Accent, light: Boolean) {
     val pal = LocalPal.current
     val selected = Math.abs(a.h - app.accent.h) < 2f && Math.abs(a.l - app.accent.l) < 2f
     Box(
