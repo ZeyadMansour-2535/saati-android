@@ -62,16 +62,16 @@ fun MainScreen(app: AppState) {
     val d: Dash = p?.data ?: Dash()
     val pl: PlanInfo = p?.plan ?: PlanInfo()
     val s: ShiftInfo = d.shift
+    val revToday = app.revenue?.days?.firstOrNull { it.date == todayISO() }
 
     Column(Modifier.fillMaxSize()) {
-        AppBar(title = L("ساعاتي", "Saati"), subtitle = app.greeting(), actions = {
+        AppBar(title = L("سِجل", "SIJIL"), subtitle = app.greeting(), actions = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 EyeBtn(app)
                 GearBtn(app)
-                Pill(orDash(d.month))
                 RefreshBtn(app)
             }
         })
@@ -80,33 +80,100 @@ fun MainScreen(app: AppState) {
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 16.dp)
+                .padding(top = 6.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Gauge(d.pct, app.show(orDash(d.pay)), app.show(orDash(d.hours)))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(heroBrush(pal.a2, pal.a1, pal.g1))
+                    .padding(16.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    HeroRing(d.pct, 104, app.show(orDash(d.pay)), L("القبض", "Pay"), "")
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            L("ساعات الشهر", "Month hours"),
+                            color = Color.White.copy(alpha = 0.78f),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            app.show(orDash(d.hours)),
+                            color = Color.White,
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            L("شهر ", "Month ") + orDash(d.month),
+                            color = Color.White.copy(alpha = 0.8f),
+                            fontSize = 10.5.sp
+                        )
+                    }
+                }
+                Spacer(Modifier.height(11.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GlassTile(
+                        L("إيراد اليوم", "Today"),
+                        if (revToday == null || revToday.total <= 0.0) "—" else app.show(moneyText(revToday.total)),
+                        Modifier.weight(1f),
+                        onHero = true
+                    )
+                    GlassTile(
+                        L("فاضل للهدف", "To target"),
+                        app.show(orDash(pl.hoursLeft)) + " " + L("ساعة", "h"),
+                        Modifier.weight(1f),
+                        onHero = true
+                    )
+                }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatCard(L("فاضل للهدف", "Left to target"), app.show(orDash(pl.hoursLeft)), L("ساعة", "hours"), Modifier.weight(1f))
-                StatCard(L("فاضل في الشهر", "Left in month"), app.show(orDash(pl.daysLeft)), L("يوم", "days"), Modifier.weight(1f))
-            }
+
+            ShiftCard(app, s)
+
             if (d.missing.isNotEmpty() || d.vacations.isNotEmpty()) {
                 MissCard(app, d.missing, d.vacations)
             }
-            ShiftCard(app, s)
+
+            GlassCard {
+                Text(
+                    L("آخر أيام اتسجلت", "Recent days"),
+                    color = pal.a1,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                val recent = d.days.takeLast(4).reversed()
+                if (recent.isEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(L("لسه مفيش أيام مسجلة الشهر ده.", "No days logged this month yet."), color = pal.ink3, fontSize = 11.5.sp)
+                } else {
+                    for ((i, dl) in recent.withIndex()) {
+                        if (i > 0) Hairline()
+                        DayRow(
+                            dl.label.ifBlank { shortDate(dl.date) },
+                            if (dl.vac) L("اجازة", "Vacation") else ampmText(dl.inT) + " — " + ampmText(dl.out),
+                            app.show(dl.hours) + " " + L("ساعة", "h"),
+                            accent = true
+                        )
+                    }
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GhostButton(L("المهام", "Tasks"), Modifier.weight(1f)) { app.goScreen("tasks") }
+                PrimaryButton(L("التفاصيل", "Details"), Modifier.weight(1.35f)) { app.goScreen("details") }
+            }
+
             Text(
                 L("آخر تحديث ", "Updated ") + orDash(p?.updated) +
                     (if (app.offline) L(" · نسخة محفوظة على الموبايل", " · saved copy on your phone") else ""),
                 color = pal.ink3,
-                fontSize = 12.sp,
+                fontSize = 11.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
-            Hair()
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GhostButton(L("المهام", "Tasks"), Modifier.weight(1f)) { app.goScreen("tasks") }
-                PrimaryButton(L("التفاصيل", "Details"), Modifier.weight(1.35f)) { app.goScreen("details") }
-            }
         }
     }
 }
@@ -272,17 +339,15 @@ private fun DayChip(label: String, color: Color, border: Color, filled: Boolean,
 @Composable
 private fun ShiftCard(app: AppState, s: ShiftInfo) {
     val pal = LocalPal.current
-    // اليوم ما بيقفلش 12 بالليل — بيفضل مفتوح لحد 2 الصبح
     val v = app.shiftView()
     val head = if (v.useY) L("شيفت امبارح ", "Yesterday's shift ") + shortDate(v.date)
     else L("شيفت النهارده ", "Today's shift ") + shortDate(v.date)
-    val inVal = v.inT
-    val outVal = v.out
     val vac = app.isVacation(v.date)
+    val revDay = app.revenue?.days?.firstOrNull { it.date == todayISO() }
 
-    CardBox {
+    GlassCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Eyebrow(head, pal.a1)
+            Text(head, color = pal.a1, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
             if (app.isShiftDouble(v)) {
                 Spacer(Modifier.width(6.dp))
                 DoubleTag()
@@ -290,46 +355,41 @@ private fun ShiftCard(app: AppState, s: ShiftInfo) {
             Spacer(Modifier.weight(1f))
             RevBtn { app.openRevenue() }
         }
-        val revDay = app.revenue?.days?.firstOrNull { it.date == todayISO() }
         if (revDay != null && revDay.total > 0.0) {
             Spacer(Modifier.height(7.dp))
             Text(
                 L("إيراد اليوم ", "Today ") + app.show(moneyText(revDay.total)) + " · " +
-                    revDay.items.joinToString(" · ") {
-                        it.branch + " " + app.show(moneyText(it.amount))
-                    },
+                    revDay.items.joinToString(" · ") { it.branch + " " + app.show(moneyText(it.amount)) },
                 color = pal.ink2,
                 fontSize = 11.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Slot(L("حضور", "Check-in"), ampmText(inVal), Modifier.weight(1f))
-            Slot(L("انصراف", "Check-out"), ampmText(outVal), Modifier.weight(1f))
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Slot(L("حضور", "Check-in"), ampmText(v.inT), Modifier.weight(1f))
+            Slot(L("انصراف", "Check-out"), ampmText(v.out), Modifier.weight(1f))
         }
-        Spacer(Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GhostButton(
                 if (vac) L("شيل الاجازة", "Remove vacation") else L("أجازة", "Vacation"),
                 Modifier.weight(1f)
             ) { app.toggleTodayVacation() }
             PrimaryButton(
                 L("تسجيل الحضور والانصراف", "Log attendance"),
-                Modifier.weight(1.35f)
+                Modifier.weight(1.6f)
             ) { app.openShift(null, null) }
         }
-        Spacer(Modifier.height(10.dp))
-        GhostButton(L("سجل الأيام", "Days log"), Modifier.fillMaxWidth()) { app.goScreen("days") }
-
         val nudge = when {
             v.isOpen -> L("لسه مسجلتش انصراف شيفت ", "No check-out logged for the shift ") + shortDate(v.date)
             s.nudgeIn -> L("لسه مسجلتش حضور النهارده", "You have not logged today's check-in")
             else -> ""
         }
         if (nudge.isNotBlank()) {
-            Spacer(Modifier.height(10.dp))
-            Text(nudge, color = pal.a1, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(9.dp))
+            Text(nudge, color = pal.a1, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

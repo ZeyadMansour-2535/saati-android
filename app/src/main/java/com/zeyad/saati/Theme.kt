@@ -169,7 +169,11 @@ fun palette(light: Boolean, acc: Accent): Pal {
     }
 }
 
+/** المحايد (فحمي) — لون الهوية الجديد وبيبقى متاح زي أي لون تاني */
+val NEUTRAL = Accent(220f, 9f, 46f)
+
 val PRESETS = listOf(
+    NEUTRAL,
     Accent(217f, 92f, 60f),
     Accent(160f, 84f, 52f),
     Accent(203f, 92f, 78f),

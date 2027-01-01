@@ -113,6 +113,22 @@ class AppState(val ctx: Context) {
         }
     }
 
+    /** تنقّل بالتابات: كل تاب جذر، مش بيتراكم على اللي قبله */
+    fun tabTo(name: String) {
+        navStack.clear()
+        sheet = ""
+        if (name == "month") {
+            val m = payload?.data?.month.orEmpty()
+            if (m.isNotBlank() && m != viewMonth) {
+                viewMonth = m
+                monthView = null
+            }
+            if (monthView == null) refreshMonth()
+        }
+        if (name == "revenue") refreshRevenue()
+        screen = name
+    }
+
     fun resetTo(name: String) {
         navStack.clear()
         sheet = ""

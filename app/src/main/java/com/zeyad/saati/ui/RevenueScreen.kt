@@ -23,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -97,35 +99,87 @@ fun RevenueScreen(app: AppState) {
                     GhostButton(L("جرّب تاني", "Try again"), Modifier.fillMaxWidth()) { app.refreshRevenue() }
                 }
             } else {
-                CardBox {
-                    Eyebrow(L("إجمالي الشهر", "Month total"), pal.a1)
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            app.show(moneyText(r.total)),
-                            color = pal.ink,
-                            fontSize = 30.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Spacer(Modifier.width(5.dp))
-                        Text(
-                            L("ج.م", "EGP"),
-                            color = pal.ink2,
-                            fontSize = 12.sp,
-                            modifier = Modifier.padding(bottom = 6.dp)
-                        )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(heroBrush(pal.a2, pal.a1, pal.g1))
+                        .padding(16.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(96.dp)) {
+                            Canvas(Modifier.size(96.dp)) {
+                                val stroke = 11.dp.toPx()
+                                val rad = (96.dp.toPx() - stroke) / 2f
+                                drawCircle(Color.White.copy(alpha = 0.22f), radius = rad, style = Stroke(stroke))
+                                var start = -90f
+                                val shades = listOf(
+                                    Color.White,
+                                    Color.White.copy(alpha = 0.62f),
+                                    Color.White.copy(alpha = 0.38f),
+                                    Color.White.copy(alpha = 0.22f)
+                                )
+                                for ((i, b) in r.branches.withIndex()) {
+                                    if (r.total <= 0.0) break
+                                    val sw = (b.total / r.total).toFloat() * 360f
+                                    drawArc(
+                                        color = shades[i % shades.size],
+                                        startAngle = start,
+                                        sweepAngle = sw - 2f,
+                                        useCenter = false,
+                                        style = Stroke(stroke, cap = StrokeCap.Round)
+                                    )
+                                    start += sw
+                                }
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(L("إجمالي", "Total"), color = Color.White.copy(alpha = 0.75f), fontSize = 8.5.sp)
+                                Text(
+                                    app.show(moneyText(r.total)),
+                                    color = Color.White,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            for ((i, b) in r.branches.withIndex()) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                                    Box(
+                                        Modifier
+                                            .size(7.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(if (i == 0) Color.White else Color.White.copy(alpha = 0.55f))
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(b.name, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                    Text(
+                                        app.show(moneyText(b.total)),
+                                        color = Color.White.copy(alpha = 0.92f),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                            }
+                            if (r.branches.isEmpty()) {
+                                Text(L("مفيش فروع لسه", "No branches yet"), color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp)
+                            }
+                        }
                     }
-                    if (r.branches.isNotEmpty()) {
-                        Spacer(Modifier.height(10.dp))
-                        val top = r.branches.maxOf { it.total }.coerceAtLeast(1.0)
-                        for (b in r.branches) BranchRow(b.name, b.total, b.total / top)
-                    }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(11.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StatMini(L("متوسط الشفت", "Avg shift"), app.show(moneyText(r.avg)), Modifier.weight(1f))
-                        StatMini(
+                        GlassTile(
+                            L("متوسط الشفت", "Avg shift"),
+                            app.show(moneyText(r.avg)),
+                            Modifier.weight(1f),
+                            onHero = true
+                        )
+                        GlassTile(
                             L("أفضل يوم", "Best day"),
-                            if (r.bestLabel.isBlank()) "—" else r.bestLabel + " · " + app.show(moneyText(r.bestTotal)),
-                            Modifier.weight(1f)
+                            if (r.bestLabel.isBlank()) "—" else r.bestLabel,
+                            Modifier.weight(1f),
+                            onHero = true
                         )
                     }
                 }

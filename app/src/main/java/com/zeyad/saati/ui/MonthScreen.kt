@@ -103,6 +103,19 @@ fun MonthScreen(app: AppState) {
                     )
                 }
 
+                GlassCard {
+                    Text(
+                        L("خريطة الشهر", "Month map"),
+                        color = pal.a1,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    HeatGrid(month, days) { log ->
+                        if (log != null) app.openShift(log.date, log.label)
+                    }
+                }
+
                 if (miss.isNotEmpty()) {
                     CardBox(borderColor = pal.warn.copy(alpha = 0.35f)) {
                         Eyebrow(L("أيام محتاجة تسجيل", "Days to log"), pal.warn)
