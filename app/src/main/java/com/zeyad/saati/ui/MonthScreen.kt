@@ -53,8 +53,8 @@ fun MonthScreen(app: AppState) {
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Pill(L("سجل الأيام", "Days log")) { app.goScreen("days") }
                     LibBtn { app.openMonthsLibrary() }
-                    Pill(if (days.isEmpty()) L("فاضي", "Empty") else cnt(days.size, "يوم", "day", "days"))
                 }
             }
         )
