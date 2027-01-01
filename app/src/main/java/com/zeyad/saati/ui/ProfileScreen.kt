@@ -264,11 +264,10 @@ fun ProfileScreen(app: AppState) {
                 GroupCard {
                     months.forEachIndexed { i, m ->
                         if (i > 0) RowDivider()
-                        val hrs = app.archivedHours(m)
                         ListRow(
                             icon = { IconTile("list", pal.ink3, pal.soft) },
                             title = m,
-                            value = if (hrs.isBlank()) "" else app.show(hrs) + " " + L("ساعة", "hours")
+                            value = L("افتح", "Open")
                         ) { app.openArchiveMonth(m) }
                     }
                 }
